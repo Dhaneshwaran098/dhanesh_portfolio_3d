@@ -8,11 +8,39 @@ import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL } from "@/data/socialLinks";
 const CARD = "glow-card relative overflow-hidden rounded-2xl border border-line bg-surface p-6 hover:border-violet-400/40 sm:p-8";
 const ROW = "flex min-h-14 items-center justify-between gap-6 py-3";
 const FIELD =
-  "w-full rounded-lg border border-line-strong bg-ink px-4 py-3 text-base text-white transition-colors placeholder:text-muted focus:border-violet-400";
+  "w-full scroll-mt-32 rounded-lg border border-line-strong bg-ink px-4 py-3 text-base text-white transition-colors placeholder:text-muted focus:border-violet-400";
+
+type FormValues = { name: string; email: string; message: string };
+type FormErrors = Partial<Record<keyof FormValues, string>>;
+
+const FIELD_ORDER = ["name", "email", "message"] as const;
+const MIN_MESSAGE = 10;
+/** Further clicks this soon after a draft has opened are treated as part of the same click. */
+const REOPEN_DELAY_MS = 3000;
+
+function validate({ name, email, message }: FormValues): FormErrors {
+  const errors: FormErrors = {};
+  if (!name.trim()) errors.name = "Enter your name.";
+  if (!email.trim()) errors.email = "Enter your email address.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(email.trim())) errors.email = "Enter a complete email address, including the part after the dot.";
+  if (!message.trim()) errors.message = "Write a message.";
+  else if (message.trim().length < MIN_MESSAGE) errors.message = `Write at least ${MIN_MESSAGE} characters.`;
+  return errors;
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? (
+    <p id={id} className="mt-2 text-sm text-gold-300">
+      {message}
+    </p>
+  ) : null;
+}
 
 export default function ContactSection() {
   const [copied, setCopied] = useState(false);
-  const [formState, setFormState] = useState({ name: "", email: "", message: "" });
+  const [formState, setFormState] = useState<FormValues>({ name: "", email: "", message: "" });
+  const [errors, setErrors] = useState<FormErrors>({});
+  const lastOpenedAt = useRef(-Infinity);
   // The draft was handed to the visitor's email app. Whether it gets sent is not known here.
   const [draftOpened, setDraftOpened] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -46,16 +74,31 @@ export default function ContactSection() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const openEmailDraft = () => {
+  const updateField = (field: keyof FormValues, value: string) => {
+    setFormState((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
+  /** The only place on the page that opens the visitor's email app. */
+  const handleSendClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    // Real clicks and key presses only: scripts and extensions cannot open the email app.
+    if (!event.nativeEvent.isTrusted) return;
+    // A ref, not state, so the second half of a double click is stopped before React has re-rendered.
+    if (event.timeStamp - lastOpenedAt.current < REOPEN_DELAY_MS) return;
+
+    const found = validate(formState);
+    setErrors(found);
+    const firstInvalid = FIELD_ORDER.find((field) => found[field]);
+    if (firstInvalid) {
+      document.getElementById(firstInvalid)?.focus();
+      return;
+    }
+
+    lastOpenedAt.current = event.timeStamp;
     const name = formState.name.trim();
     const subject = `Portfolio enquiry from ${name}`;
     const body = `${formState.message.trim()}\n\n${name}\n${formState.email.trim()}`.replace(/\r?\n/g, "\r\n");
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    openEmailDraft();
     setDraftOpened(true);
   };
 
@@ -80,9 +123,7 @@ export default function ContactSection() {
                 <div className={ROW}>
                   <dt className="text-muted">Email</dt>
                   <dd className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2">
-                    <a href={`mailto:${CONTACT_EMAIL}`} className="break-all text-white transition-colors hover:text-violet-300">
-                      {CONTACT_EMAIL}
-                    </a>
+                    <span className="select-all break-all text-white">{CONTACT_EMAIL}</span>
                     <button
                       type="button"
                       onClick={copyEmail}
@@ -130,13 +171,6 @@ export default function ContactSection() {
                   <div className="flex flex-wrap gap-3 pt-2 text-base">
                     <button
                       type="button"
-                      onClick={openEmailDraft}
-                      className="min-h-11 cursor-pointer rounded-lg bg-gold-400 px-5 font-semibold text-ink transition-colors hover:bg-gold-200"
-                    >
-                      Open draft again
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => setDraftOpened(false)}
                       className="min-h-11 cursor-pointer rounded-lg border border-line-strong px-5 text-white transition-colors hover:border-violet-400"
                     >
@@ -145,7 +179,7 @@ export default function ContactSection() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="relative space-y-5">
+                <form noValidate onSubmit={(event) => event.preventDefault()} className="relative space-y-5">
                   <h3 className="text-xl font-semibold text-white">Write a message</h3>
                   <div>
                     <label htmlFor="name" className="mb-2 block text-sm font-medium text-body">Your name</label>
@@ -156,9 +190,12 @@ export default function ContactSection() {
                       type="text"
                       autoComplete="name"
                       value={formState.name}
-                      onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                      onChange={(e) => updateField("name", e.target.value)}
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={errors.name ? "name-error" : undefined}
                       className={FIELD}
                     />
+                    <FieldError id="name-error" message={errors.name} />
                   </div>
 
                   <div>
@@ -168,11 +205,14 @@ export default function ContactSection() {
                       required
                       type="email"
                       autoComplete="email"
+                      maxLength={254}
                       value={formState.email}
-                      onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-                      placeholder="you@example.com"
+                      onChange={(e) => updateField("email", e.target.value)}
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? "email-error" : undefined}
                       className={FIELD}
                     />
+                    <FieldError id="email-error" message={errors.email} />
                   </div>
 
                   <div>
@@ -184,18 +224,23 @@ export default function ContactSection() {
                       maxLength={1500}
                       rows={4}
                       value={formState.message}
-                      onChange={(e) => setFormState({ ...formState, message: e.target.value })}
+                      onChange={(e) => updateField("message", e.target.value)}
+                      aria-invalid={Boolean(errors.message)}
+                      aria-describedby={errors.message ? "message-error" : undefined}
                       placeholder="Describe your project, internship opportunity or question"
                       className={`${FIELD} resize-none`}
                     />
+                    <FieldError id="message-error" message={errors.message} />
                   </div>
 
                   <button
-                    type="submit"
+                    type="button"
+                    onClick={handleSendClick}
                     className="min-h-12 w-full cursor-pointer rounded-lg bg-gold-400 px-6 text-base font-semibold text-ink transition-colors hover:bg-gold-200"
                   >
-                    Continue in email app
+                    Send Email
                   </button>
+                  <p className="text-center text-sm text-muted">Opens a draft in your email app for you to review and send.</p>
                 </form>
               )}
             </div>
