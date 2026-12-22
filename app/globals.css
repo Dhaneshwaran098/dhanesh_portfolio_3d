@@ -1,0 +1,403 @@
+@import "tailwindcss";
+
+:root {
+  --background: #07050d;
+  --foreground: #f5efff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Custom Cyber Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07050d;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3b1d60;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #6b21a8;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(12, 8, 23, 0.4);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #5b21b6;
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #06b6d4;
+}
+
+canvas {
+  display: block;
+}
+
+.hologram-experience {
+  position: fixed;
+  inset: 0;
+  /* Viewport width, scrollbar included, so the canvas does not resize when scrolling is unlocked at the hand-off. */
+  width: 100vw;
+  overflow: hidden;
+  isolation: isolate;
+  background: #030207;
+  z-index: 40;
+  /* Holds first, then goes: the page underneath is already fading in, so the name never dips to black.
+     Must finish within the 500ms after which HologramScene unmounts the intro. */
+  transition: opacity 480ms cubic-bezier(0.6, 0, 0.7, 1);
+}
+
+.hologram-experience--fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hologram-experience > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.intro-loading {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: max(8vh, 32px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(220, 194, 255, 0.76);
+  font: 500 10px/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: loading-breathe 1.6s ease-in-out infinite;
+}
+
+.intro-loading__mark {
+  width: 7px;
+  height: 7px;
+  border: 1px solid #c99cff;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(172, 102, 255, 0.9);
+}
+
+.portfolio-reveal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  overflow: hidden;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(105, 43, 172, 0.2), transparent 42%),
+    radial-gradient(ellipse at 50% 110%, rgba(63, 34, 107, 0.22), transparent 50%),
+    #07050d;
+  animation: portfolio-arrive 1.1s cubic-bezier(0.18, 0.72, 0.22, 1) both;
+}
+
+.portfolio-reveal__orb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(72vw, 740px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(188, 130, 255, 0.08);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(158, 94, 255, 0.075), transparent 68%);
+  box-shadow: 0 0 120px rgba(124, 61, 214, 0.08), inset 0 0 90px rgba(124, 61, 214, 0.045);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.portfolio-reveal__eyebrow,
+.portfolio-reveal__coordinates {
+  position: relative;
+  z-index: 1;
+  color: rgba(196, 169, 232, 0.66);
+  font: 500 10px/1.6 var(--font-geist-mono), monospace;
+  letter-spacing: 0.25em;
+}
+
+.portfolio-reveal__eyebrow span,
+.portfolio-reveal__coordinates span {
+  padding: 0 8px;
+  color: #b981ff;
+}
+
+.portfolio-reveal h1 {
+  position: relative;
+  z-index: 1;
+  margin: 28px 0 12px;
+  color: #f3eaff;
+  font-size: clamp(2.45rem, 8vw, 6rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.05;
+  text-indent: 0.14em;
+  text-shadow: 0 0 38px rgba(171, 109, 255, 0.32);
+}
+
+.portfolio-reveal__role {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: #c8a6f4;
+  font-size: clamp(0.7rem, 1.35vw, 0.92rem);
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+}
+
+.portfolio-reveal__intro {
+  position: relative;
+  z-index: 1;
+  margin: 30px 0 0;
+  color: rgba(226, 216, 239, 0.74);
+  font-size: clamp(0.92rem, 1.7vw, 1.08rem);
+  font-weight: 300;
+  line-height: 1.9;
+}
+
+.portfolio-reveal__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 13px;
+  margin-top: 38px;
+}
+
+.portfolio-button {
+  display: inline-flex;
+  min-width: 156px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(190, 148, 238, 0.44);
+  border-radius: 2px;
+  color: #f1e7ff;
+  font: 500 10px/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.18em;
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.portfolio-button:hover,
+.portfolio-button:focus-visible {
+  border-color: rgba(214, 181, 255, 0.88);
+  box-shadow: 0 0 24px rgba(153, 87, 242, 0.22);
+  outline: none;
+}
+
+.portfolio-button--primary {
+  background: linear-gradient(110deg, rgba(123, 62, 192, 0.46), rgba(70, 45, 118, 0.3));
+}
+
+.portfolio-button--primary:hover,
+.portfolio-button--primary:focus-visible {
+  background: linear-gradient(110deg, rgba(145, 77, 224, 0.62), rgba(81, 50, 135, 0.44));
+}
+
+.portfolio-button--secondary {
+  border-color: rgba(190, 148, 238, 0.24);
+  background: rgba(14, 10, 21, 0.42);
+}
+
+.portfolio-reveal__coordinates {
+  position: absolute;
+  bottom: 34px;
+  font-size: 9px;
+  letter-spacing: 0.17em;
+}
+
+@keyframes loading-breathe {
+  0%, 100% { opacity: 0.52; }
+  50% { opacity: 1; }
+}
+
+@keyframes portfolio-arrive {
+  from { opacity: 0; filter: blur(9px); transform: scale(1.035); }
+  to { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalEnter {
+  from { opacity: 0; transform: scale(0.97) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes cardScanline {
+  0% { transform: translateY(-100%); opacity: 0; }
+  15% { opacity: 0.8; }
+  85% { opacity: 0.8; }
+  100% { transform: translateY(800%); opacity: 0; }
+}
+
+@keyframes blueprintScan {
+  0% { transform: translateY(-100%); opacity: 0; }
+  20% { opacity: 0.9; }
+  80% { opacity: 0.9; }
+  100% { transform: translateY(400%); opacity: 0; }
+}
+
+@keyframes statusPulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); filter: drop-shadow(0 0 2px rgba(52, 211, 153, 0.4)); }
+  50% { opacity: 1; transform: scale(1.18); filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.8)); }
+}
+
+@keyframes glowDrift {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.04; }
+  50% { transform: translate(20px, -15px) scale(1.08); opacity: 0.07; }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 200ms ease-out forwards;
+}
+
+.animate-modalEnter {
+  animation: modalEnter 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-cardScanline {
+  animation: cardScanline 850ms cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+.animate-blueprintScan {
+  animation: blueprintScan 1200ms cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+.animate-statusPulse {
+  animation: statusPulse 2.6s ease-in-out infinite;
+}
+
+.animate-glowDrift {
+  animation: glowDrift 14s ease-in-out infinite;
+}
+
+@keyframes sweepLight {
+  0% { transform: translateX(-100%) rotate(25deg); opacity: 0; }
+  20% { opacity: 0.5; }
+  80% { opacity: 0.5; }
+  100% { transform: translateX(250%) rotate(25deg); opacity: 0; }
+}
+
+@keyframes signalSpinClockwise {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes signalSpinCounter {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes signalOrbPulse {
+  0%, 100% { transform: scale(1); opacity: 0.7; filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.6)); }
+  50% { transform: scale(1.15); opacity: 1; filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.9)); }
+}
+
+@keyframes footerBreathe {
+  0%, 100% { opacity: 0.05; transform: scale(1); }
+  50% { opacity: 0.09; transform: scale(1.06); }
+}
+
+.animate-sweepLight {
+  animation: sweepLight 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-signalSpin {
+  animation: signalSpinClockwise 36s linear infinite;
+}
+
+.animate-signalSpinReverse {
+  animation: signalSpinCounter 24s linear infinite;
+}
+
+.animate-signalOrbPulse {
+  animation: signalOrbPulse 3s ease-in-out infinite;
+}
+
+.animate-footerBreathe {
+  animation: footerBreathe 18s ease-in-out infinite;
+}
+
+@media (max-width: 600px) {
+  .portfolio-reveal h1 {
+    max-width: 100%;
+    font-size: clamp(2rem, 10vw, 3.2rem);
+    letter-spacing: 0.1em;
+    text-indent: 0.1em;
+  }
+
+  .portfolio-reveal__eyebrow {
+    font-size: 8px;
+    letter-spacing: 0.16em;
+  }
+
+  .desktop-break {
+    display: none;
+  }
+
+  .portfolio-reveal__actions {
+    gap: 10px;
+    margin-top: 30px;
+  }
+
+  .portfolio-button {
+    min-width: 142px;
+    min-height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
