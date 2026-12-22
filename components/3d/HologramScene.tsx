@@ -2,7 +2,7 @@
 
 /* eslint react-hooks/refs: "off", react-hooks/immutability: "off" -- R3F refs are imperative scene handles. */
 
-import { Environment, Lightformer } from "@react-three/drei";
+import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
@@ -44,6 +44,8 @@ function useIntroRefs(): IntroRefs {
     studio: 0,
     power: 0,
     reveal: 0,
+    sweep: 0,
+    artworkReady: false,
     lookY: HERO_LOOK_Y,
     time: 0,
     duration: 8.9,
@@ -122,12 +124,12 @@ type StudioLight = { position: [number, number, number]; intensity: number; dist
 
 const STUDIO_LIGHTS: StudioLight[] = [
   // Violet fill from the front, low.
-  { position: [-1.2, -1.3, 2.9], intensity: 1.3, distance: 5.5, color: "#a855f7" },
+  { position: [-1.2, -1.3, 2.9], intensity: 0.9, distance: 5.5, color: "#a26af0" },
   // Warm rim pair: low and wide, so gold edges light up against the violet without washing it out.
-  { position: [-3.4, -0.5, 1.8], intensity: 6, distance: 6, color: "#ffe0b8" },
-  { position: [3.2, -0.6, 0.6], intensity: 5, distance: 5, color: "#ffe6c6" },
+  { position: [-3.4, -0.5, 1.8], intensity: 6, distance: 6, color: "#fff0dc" },
+  { position: [3.2, -0.6, 0.6], intensity: 5, distance: 5, color: "#fff3e4" },
   // Upper fill: violet from behind, champagne from the key side.
-  { position: [-3, 2.6, -2], intensity: 2.6, distance: 9, color: "#6a3dff" },
+  { position: [-3, 2.6, -2], intensity: 0.8, distance: 5, color: "#9470e0" },
   { position: [3.6, 2.4, 1.8], intensity: 5, distance: 8, color: "#ffeace" },
 ];
 
@@ -138,7 +140,8 @@ function StudioLights({ refs }: { refs: IntroRefs }) {
   const uplight = useRef<PointLight>(null);
   useFrame(() => {
     const studio = refs.controls.current.studio;
-    scene.environmentIntensity = 0.8 * studio;
+    scene.environmentIntensity = 0.85 * studio;
+    scene.environmentRotation.y = refs.controls.current.sweep;
     lights.current.forEach((light, index) => {
       if (light) light.intensity = STUDIO_LIGHTS[index].intensity * studio;
     });
@@ -153,6 +156,27 @@ function StudioLights({ refs }: { refs: IntroRefs }) {
       <pointLight ref={uplight} position={[0, -1.02, 0.55]} intensity={0} distance={3.2} color="#8a45ff" />
     </>
   );
+}
+
+/**
+ * Lets the GPU compile every material and upload the panel artwork while the loader is still up. Otherwise that work
+ * lands in the opening shot and freezes it. Starts regardless after two seconds.
+ */
+function WarmUp({ refs, onReady }: { refs: IntroRefs; onReady: () => void }) {
+  const state = useRef({ frames: 0, waited: 0, done: false });
+  useFrame(({ gl }, delta) => {
+    const s = state.current;
+    if (s.done) return;
+    s.waited += delta;
+    if (refs.controls.current.artworkReady) s.frames += 1;
+    if (s.frames < 4 && s.waited < 2) return;
+    s.done = true;
+    // Reading one pixel back waits until everything drawn so far has really finished.
+    const context = gl.getContext();
+    context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, new Uint8Array(4));
+    onReady();
+  });
+  return null;
 }
 
 function SceneContents({ refs, ready, onComplete }: { refs: IntroRefs; ready: boolean; onComplete: () => void }) {
@@ -178,7 +202,7 @@ function SceneContents({ refs, ready, onComplete }: { refs: IntroRefs; ready: bo
       {/* Procedural studio lighting: gives the metals something to reflect without downloading an HDR. */}
       <Environment resolution={256} frames={1} environmentIntensity={0}>
         <color attach="background" args={["#020106"]} />
-        <Lightformer form="rect" intensity={4} color="#8a4dff" position={[-5, 3, -3]} scale={[8, 1.2, 1]} rotation-y={Math.PI / 3} />
+        <Lightformer form="rect" intensity={2.4} color="#8d5cf0" position={[-5, 3, -3]} scale={[8, 1.2, 1]} rotation-y={Math.PI / 3} />
         {/* Warm softboxes. Metals only look like gold when they have warm, hard-edged light to reflect. */}
         <Lightformer form="rect" intensity={4.2} color="#fff0da" position={[5, 1.6, 2]} scale={[6, 0.9, 1]} target={[0, 0, 0]} />
         <Lightformer form="rect" intensity={3} color="#fff3e2" position={[-4.5, 0.6, 4]} scale={[1.1, 5, 1]} target={[0, 0, 0]} />
@@ -187,7 +211,9 @@ function SceneContents({ refs, ready, onComplete }: { refs: IntroRefs; ready: bo
         {/* Thin strips from behind on both sides: they draw the long edge highlights on the black chrome. */}
         <Lightformer form="rect" intensity={5} color="#fff4e6" position={[-6, -0.6, -3]} scale={[0.35, 5, 1]} target={[0, -1, 0]} />
         <Lightformer form="rect" intensity={5} color="#efe6ff" position={[6, -0.4, -2.5]} scale={[0.35, 5, 1]} target={[0, -1, 0]} />
-        <Lightformer form="ring" intensity={2.6} color="#8f63ff" position={[0, 6, -1]} scale={4} target={[0, 0, 0]} />
+        {/* A broad, dim overhead panel: its soft gradient on the upper faces is what makes the black read as chrome. */}
+        <Lightformer form="rect" intensity={0.5} color="#f1eef6" position={[0, 7, 2]} scale={[9, 6, 1]} target={[0, 0, 0]} />
+        <Lightformer form="ring" intensity={1.6} color="#9a7be8" position={[0, 6, -1]} scale={4} target={[0, 0, 0]} />
       </Environment>
 
       <Floor refs={refs} quality={quality} />
@@ -199,7 +225,7 @@ function SceneContents({ refs, ready, onComplete }: { refs: IntroRefs; ready: bo
 
       {/* Renderer tone mapping is off (Canvas `flat`); it happens once, after bloom, so emissive HDR values survive. */}
       <EffectComposer multisampling={quality.msaa} enableNormalPass={false}>
-        <Bloom mipmapBlur intensity={0.32} luminanceThreshold={1.15} luminanceSmoothing={0.2} radius={0.62} />
+        <Bloom mipmapBlur intensity={0.24} luminanceThreshold={1.15} luminanceSmoothing={0.2} radius={0.62} />
         <Vignette offset={0.28} darkness={0.55} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         {/* After tone mapping: MSAA alone cannot smooth edges between very bright and very dark HDR values. */}
@@ -518,15 +544,19 @@ export default function HologramScene({ ready, onReady, onComplete }: HologramSc
     return ["debug", "t", "rotationTest"].some((name) => params.has(name));
   });
 
+  // A device that cannot keep up drops to one pixel per point, once, instead of stuttering through the whole intro.
+  const [slow, setSlow] = useState(false);
+
   return (
     <>
       <Canvas
         camera={{ position: [0, HERO_CAMERA_Y, heroCameraZ(false)], fov: CAMERA_FOV, near: 0.05, far: 80 }}
-        dpr={[1, 1.5]}
+        dpr={[1, slow ? 1 : 1.5]}
         flat
         gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
-        onCreated={onReady}
       >
+        <WarmUp refs={refs} onReady={onReady} />
+        {ready && <PerformanceMonitor ms={200} iterations={6} bounds={() => [40, 60]} onDecline={() => setSlow(true)} />}
         <SceneContents refs={refs} ready={ready} onComplete={onComplete} />
       </Canvas>
       {debugActive && <DebugOverlay refs={refs} />}

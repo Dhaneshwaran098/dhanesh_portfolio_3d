@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import PortfolioPage from "@/components/ui/PortfolioPage";
 import TransitionOverlay from "@/components/ui/TransitionOverlay";
 import { useReducedMotion } from "@/components/ui/useReducedMotion";
@@ -19,15 +19,17 @@ export default function PortfolioExperience() {
   if (reducedMotion && introStage !== "completed") setIntroStage("completed");
   const stage = reducedMotion ? "completed" : introStage;
 
-  useEffect(() => {
+  // During the intro the page is out of the flow, so there is nothing to scroll. Showing the (empty) scrollbar anyway
+  // gives the hidden page its final width, so its heading is already exactly where the particles will land.
+  useLayoutEffect(() => {
     if (stage === "intro") {
-      document.body.style.overflow = "hidden";
+      document.body.style.overflowY = "scroll";
       window.scrollTo(0, 0);
     } else {
-      document.body.style.overflow = "auto";
+      document.body.style.overflowY = "";
     }
     return () => {
-      document.body.style.overflow = "auto";
+      document.body.style.overflowY = "";
     };
   }, [stage]);
 
@@ -70,9 +72,9 @@ export default function PortfolioExperience() {
         </div>
       )}
 
-      {/* Optical transition flare and Skip Intro */}
+      {/* Skip Intro, and the fade into a replay */}
       <TransitionOverlay
-        isTransitioning={isTransitioning}
+        darken={isTransitioning && stage === "completed"}
         onSkip={handleStartTransition}
         showSkipButton={stage === "intro"}
       />

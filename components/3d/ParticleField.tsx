@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AdditiveBlending, BufferAttribute, Color, DynamicDrawUsage, Euler, ShaderMaterial, Vector3 } from "three";
 import type { IntroRefs } from "@/components/3d/IntroRefs";
 import { PANEL_HEIGHT, PANEL_WIDTH, panelScaleFor } from "@/components/3d/panelSpec";
+import { releaseAt } from "@/components/3d/motionCurves";
 import { CAMERA_FOV, HERO_CAMERA_Y, HERO_LOOK_Y, heroCameraZ } from "@/components/3d/cameraSpec";
 import { generateAllHeroTargets, sampleHeroFromPage } from "@/components/3d/heroTargets";
 import type { LandingTargets } from "@/components/3d/heroTargets";
@@ -30,12 +31,17 @@ function erosionOrder(x: number, y: number, random: number) {
   return Math.min(Math.hypot(x, y + 1.45) / 2.9 / 1.42, 1) * 0.62 + random * 0.38;
 }
 
-/** The timeline's `burst` value at the moment the erosion front reaches a given order. */
-const releaseAt = (order: number) => (order < 0.35 ? order * 1.143 : 0.4 + (order - 0.35) * 0.923);
-
 /** Vertical travel of the beam sparks: from the lens to the underside of the panel. */
 const RISE_FROM = -1.86;
 const RISE_TO = -0.72;
+
+/** Convergence per text category, in `burst` units: when it starts, how far arrivals are spread, how long each takes. */
+const ARRIVALS = [
+  [1.42, 0.4, 1.08],
+  [1.54, 0.36, 1.05],
+  [1.62, 0.34, 1.02],
+  [1.64, 0.3, 1.02],
+] as const;
 
 type ParticleFieldProps = { refs: IntroRefs };
 
@@ -66,7 +72,7 @@ const ambientVertexShader = /* glsl */ `
     float dynamicSize = aSize * (0.86 + 0.14 * twinkle);
     // Shallow depth of field on the dust only: away from the hologram, points grow and thin out like lens bokeh.
     float size = max(dynamicSize * 620.0 / max(dist, 1.0), 1.0);
-    float blur = min(abs(dist - uFocus) / max(dist, 1.0) * 2.4, 9.0);
+    float blur = min(abs(dist - uFocus) / max(dist, 1.0) * 2.0, 5.5);
     vAlpha *= pow(size / (size + blur), 1.25) * 1.25 * smoothstep(0.5, 1.8, dist);
     gl_PointSize = (size + blur) * uPixel;
   }
@@ -286,7 +292,7 @@ export default function ParticleField({ refs }: ParticleFieldProps) {
         y = (randomSeed(i, 57) - 0.5) * 12;
         z = 2.0 + randomSeed(i, 63) * 6.5; // +2 to +8.5
         col = randomSeed(i, 67) < 0.3 ? gold : violet;
-        pSize = 0.038 + randomSeed(i, 71) * 0.022;
+        pSize = 0.026 + randomSeed(i, 71) * 0.016;
       }
 
       positions[offset] = x;
@@ -370,6 +376,15 @@ export default function ParticleField({ refs }: ParticleFieldProps) {
     const landed = new Float32Array(burstCount);
     const releases = new Float32Array(burstCount);
     const arcs = new Float32Array(burstCount);
+    const arrivals = new Float32Array(burstCount);
+    // The cloud is shaped to the frame: a phone is a tall, narrow window, so it spreads up rather than out.
+    const reach = isMobile ? { x: 0.3, y: 0.62, z: 0.4 } : { x: 0.66, y: 0.62, z: 0.5 };
+    let left = Infinity;
+    let right = -Infinity;
+    for (let i = 0; i < burstCount; i += 1) {
+      left = Math.min(left, targets[i * 3]);
+      right = Math.max(right, targets[i * 3]);
+    }
     const point = new Vector3();
 
     const whiteViolet = [0.72, 0.62, 0.95];
@@ -399,32 +414,32 @@ export default function ParticleField({ refs }: ParticleFieldProps) {
         oy = (0.72 + (randomSeed(i, 109) - 0.5) * PANEL_HEIGHT) * panelScale;
         oz = (randomSeed(i, 113) - 0.5) * 0.26;
       } else if (typeChoice < 0.78) {
-        // 3. UI Cards & HoloGlobe Structure
+        // 3. The cards and the globe, where they sit on the panel (see panelUI)
         const cardArea = randomSeed(i, 127);
-        if (cardArea < 0.4) {
-          // Left card area
-          ox = (-0.9 + (randomSeed(i, 131) - 0.5) * 0.5) * panelScale;
-          oy = (0.72 + (randomSeed(i, 137) - 0.5) * 0.7) * panelScale;
+        if (cardArea < 0.85) {
+          const side = cardArea < 0.45 ? -1 : 1;
+          ox = side * (2.08 + (randomSeed(i, 131) - 0.5) * 0.95) * panelScale;
+          oy = (0.72 + (randomSeed(i, 137) - 0.5) * 2.2) * panelScale;
           oz = 0.08 + (randomSeed(i, 139) - 0.5) * 0.06;
         } else {
-          // HoloGlobe sphere volume
-          const u = randomSeed(i, 149);
           const v = randomSeed(i, 151) * Math.PI * 2;
-          const r = 0.24 * Math.cbrt(u);
-          ox = (1.24 + r * Math.sin(v)) * panelScale;
-          oy = (0.72 + 0.35 + r * Math.cos(v)) * panelScale;
+          const r = 0.19 * Math.sqrt(randomSeed(i, 149));
+          ox = (2.11 + r * Math.sin(v)) * panelScale;
+          oy = (0.72 + 0.43 + r * Math.cos(v)) * panelScale;
           oz = 0.18 + (randomSeed(i, 157) - 0.5) * 0.12;
         }
       } else {
-        // 4. Center Typography Area (DHANESHWARAN)
-        ox = (randomSeed(i, 163) - 0.5) * 1.6 * panelScale;
-        oy = (0.72 + 0.18 + (randomSeed(i, 167) - 0.5) * 0.3) * panelScale;
+        // 4. The centre column: densest across the name, thinning out through the role, buttons and stats
+        const down = randomSeed(i, 167);
+        ox = (-0.02 + (randomSeed(i, 163) - 0.5) * 2.8) * panelScale;
+        oy = (0.72 + 0.86 - down * down * 1.9) * panelScale;
         oz = 0.12 + (randomSeed(i, 173) - 0.5) * 0.04;
       }
 
       // Release order is read on the flat panel, then the point is carried into the panel's held pose.
       releases[i] = releaseAt(erosionOrder(ox / panelScale, oy / panelScale - 0.72, randomSeed(i, 241)));
-      arcs[i] = (randomSeed(i, 251) - 0.5) * 2;
+      arcs[i] = 0.35 + randomSeed(i, 251) * 0.65;
+      arrivals[i] = ((targets[offset] - left) / Math.max(right - left, 0.001)) * 0.6 + randomSeed(i, 257) * 0.4;
       point.set(ox / panelScale, oy / panelScale - 0.72, oz).applyEuler(HOLD_POSE);
       ox = point.x * panelScale;
       oy = (point.y + 0.72) * panelScale;
@@ -464,9 +479,9 @@ export default function ParticleField({ refs }: ParticleFieldProps) {
         vz = -0.5 + randomSeed(i, 223) * 1.5;
       }
 
-      velocities[offset] = vx;
-      velocities[offset + 1] = vy;
-      velocities[offset + 2] = vz;
+      velocities[offset] = vx * reach.x;
+      velocities[offset + 1] = vy * reach.y;
+      velocities[offset + 2] = vz * reach.z;
 
       // Color & size distribution: soft violet/white core with subtle violet glow & cyan/magenta touches
       const cat = categories[i];
@@ -504,6 +519,7 @@ export default function ParticleField({ refs }: ParticleFieldProps) {
 
       if (c === gold) {
         golds[i] = 1;
+        arcs[i] *= -1;
         // Metal is heavier than light: gold flies slower and stays closer to the frame it came from.
         velocities[offset] *= 0.72;
         velocities[offset + 1] *= 0.72;
@@ -523,6 +539,7 @@ export default function ParticleField({ refs }: ParticleFieldProps) {
     return {
       positions,
       releases,
+      arrivals,
       arcs,
       landedAttr: new BufferAttribute(landed, 1),
       releaseAttr: new BufferAttribute(releases, 1),
@@ -619,28 +636,25 @@ export default function ParticleField({ refs }: ParticleFieldProps) {
       // Phase 1 (0.01 to 1.0): Hologram surface jitter and detachment
       // Phase 2 (1.0 to 2.0): 3D camera pass explosion
       // Phase 3 (2.0 to 3.0): Staged magnetic convergence into Hero typography
-      const flown = Math.min(amount, 2.0);
 
       for (let i = 0; i < burstCount; i += 1) {
         const offset = i * 3;
-        // Each particle's own clock starts when it is released and catches up by the end of the flight.
+        // Each particle's own clock starts when it is released. It lifts off gently and is slowed by the air, so
+        // it never stops dead: the pull towards the page takes over while it is still drifting.
         const release = burstData.releases[i];
-        const explodeProgress = (Math.max(flown - release, 0) * 2) / (2 - release);
+        const flight = Math.min(Math.max((amount - release) / (2.5 - release), 0), 1);
+        const flown = flight * (0.7 + flight * (1.6 - flight * 1.3)) * 2;
         const ox = burstData.origins[offset];
         const oy = burstData.origins[offset + 1];
         const oz = burstData.origins[offset + 2];
 
-        const vx = burstData.velocities[offset];
-        const vy = burstData.velocities[offset + 1];
-        const vz = burstData.velocities[offset + 2];
-
-        // Organic swirl & turbulence expansion
-        const turbulence = Math.sin(time * 4.0 + i * 0.15) * 0.08 * explodeProgress;
-        const flownX = ox + vx * explodeProgress + turbulence;
-        const scatteredY = oy + vy * explodeProgress + Math.cos(time * 3.5 + i * 0.12) * 0.06 * explodeProgress;
-        const flownZ = oz + vz * explodeProgress;
+        // A slow, large-scale current. Neighbours feel the same push, so the cloud moves in sheets rather than as static.
+        const current = flown * 0.17;
+        const flownX = ox + burstData.velocities[offset] * flown + Math.sin(oy * 2.1 + oz * 5 + time * 0.9) * current;
+        const scatteredY = oy + burstData.velocities[offset + 1] * flown + Math.sin(ox * 1.6 - time * 0.75) * current;
+        const flownZ = oz + burstData.velocities[offset + 2] * flown;
         // Gold and violet wind around the beam axis in opposite directions, so the two streams cross and weave.
-        const wind = (burstData.golds[i] ? -0.34 : 0.22) * explodeProgress;
+        const wind = (burstData.golds[i] ? -0.3 : 0.2) * flown;
         const windCos = Math.cos(wind);
         const windSin = Math.sin(wind);
         const scatteredX = flownX * windCos - flownZ * windSin;
@@ -651,34 +665,17 @@ export default function ParticleField({ refs }: ParticleFieldProps) {
         const ty = burstData.targets[offset + 1];
         const tz = burstData.targets[offset + 2];
 
-        // Staged magnetic convergence by category:
-        // Cat 0: DHANESHWARAN begins converging at amount 2.00, fully locked by 2.50
-        // Cat 1: FULL STACK DEVELOPER begins at 2.20, fully locked by 2.70
-        // Cat 2: Mission statement begins at 2.40, fully locked by 2.95
-        // Cat 3: Framing accents begin at 2.30, fully locked by 2.90
-        const cat = burstData.categories[i];
-        let pStage = 0;
+        // Staged convergence: the name first, then the role, then the quote. Within a line, arrival sweeps across like
+        // handwriting. Every line is home by amount 3.
+        const [from, spread, length] = ARRIVALS[burstData.categories[i]] ?? ARRIVALS[3];
+        const stage = Math.min(Math.max((amount - from - burstData.arrivals[i] * spread) / length, 0), 1);
+        const home = stage * stage * stage * (stage * (stage * 6 - 15) + 10);
 
-        if (cat === 0) {
-          pStage = Math.max(0, Math.min((amount - 2.0 - release * 0.22) / 0.62, 1.0));
-        } else if (cat === 1) {
-          pStage = Math.max(0, Math.min((amount - 2.14 - release * 0.2) / 0.62, 1.0));
-        } else if (cat === 2) {
-          pStage = Math.max(0, Math.min((amount - 2.24 - release * 0.16) / 0.58, 1.0));
-        } else {
-          pStage = Math.max(0, Math.min((amount - 2.30) / 0.60, 1.0));
-        }
-
-        const easedOrganize = pStage * pStage * (3.0 - 2.0 * pStage);
-
-        // Micro vibration dampens to zero as typography solidifies
-        const remainingJitter = (1.0 - easedOrganize) * 0.035 * Math.sin(time * 2.2 + i) * Math.min(explodeProgress, 1);
-
-        // They come home along shallow arcs rather than straight lines, and arrive with no sideways speed.
-        const bow = Math.sin(easedOrganize * Math.PI) * burstData.arcs[i] * 0.32;
-        const curX = scatteredX + (tx - scatteredX) * easedOrganize + remainingJitter - (ty - scatteredY) * bow;
-        const curY = scatteredY + (ty - scatteredY) * easedOrganize + remainingJitter + (tx - scatteredX) * bow;
-        const curZ = scatteredZ + (tz - scatteredZ) * easedOrganize;
+        // They come home along shallow arcs, all curling the same way within a colour, and arrive with no speed left.
+        const bow = Math.sin(home * Math.PI) * burstData.arcs[i] * 0.3;
+        const curX = scatteredX + (tx - scatteredX) * home - (ty - scatteredY) * bow;
+        const curY = scatteredY + (ty - scatteredY) * home + (tx - scatteredX) * bow;
+        const curZ = scatteredZ + (tz - scatteredZ) * home;
 
         burstPos.setXYZ(i, curX, curY, curZ);
       }

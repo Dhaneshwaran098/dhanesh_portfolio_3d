@@ -12,6 +12,10 @@ export type IntroControls = {
   power: number;
   /** Panel build-up, 0..1. */
   reveal: number;
+  /** Turn of the studio lighting around the set, in radians. */
+  sweep: number;
+  /** The panel artwork has been drawn, so every material and texture of the intro is in the scene. */
+  artworkReady: boolean;
   /** Height the camera aims at. */
   lookY: number;
   // Live telemetry for debug HUD

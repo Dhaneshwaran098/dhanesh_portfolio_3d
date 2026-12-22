@@ -7,21 +7,24 @@ import type { WebGLProgramParametersWithUniforms } from "three";
  */
 export const hdr = (hex: string, intensity: number) => new Color(hex).multiplyScalar(intensity);
 
-export const HOT_VIOLET = hdr("#a855f7", 2.0);
-export const HOT_MAGENTA = hdr("#c26bff", 1.8);
+export const HOT_VIOLET = hdr("#9d5cf0", 1.6);
+export const HOT_MAGENTA = hdr("#b478f2", 1.45);
 export const HOT_BLUE = hdr("#7c6cff", 1.7);
 export const HOT_WHITE = hdr("#faf5ff", 2.2);
-export const DIM_VIOLET = hdr("#7c3aed", 0.9);
+export const DIM_VIOLET = hdr("#7c4be0", 0.7);
 /** Light seen through or off gold. Kept near the bloom threshold: gold should read as metal, not neon. */
-export const HOT_GOLD = hdr("#ffd49a", 1.3);
+export const HOT_GOLD = hdr("#ffdcae", 1.2);
 
-/** Black chrome for the structure, gold for the precision parts. */
+/**
+ * Black chrome for the structure, champagne gold only for the precision parts. The chrome is a dark mirror: neutral,
+ * smooth and reflective enough to show the studio in it. Its colour comes from what it reflects.
+ */
 export const METAL = {
-  body: { color: "#232127", metalness: 1, roughness: 0.25 },
-  ring: { color: "#2b2833", metalness: 1, roughness: 0.24 },
-  light: { color: "#77717f", metalness: 1, roughness: 0.2 },
-  gold: { color: "#dcb778", metalness: 1, roughness: 0.28 },
-  champagne: { color: "#ead7b4", metalness: 1, roughness: 0.22 },
+  body: { color: "#4c4b51", metalness: 1, roughness: 0.17 },
+  ring: { color: "#66646c", metalness: 1, roughness: 0.18 },
+  light: { color: "#96939c", metalness: 1, roughness: 0.2 },
+  gold: { color: "#d6b684", metalness: 1, roughness: 0.27 },
+  champagne: { color: "#e6d8bf", metalness: 1, roughness: 0.22 },
 } as const;
 
 export type Finish = keyof typeof METAL;
@@ -130,7 +133,7 @@ export function makeMetal(finish: Finish, { grain = "turnedZ", envMapIntensity =
         float mBroad = mNoise(mCoord * 38.0) - 0.5;
         mFine *= 1.0 - smoothstep(0.35, 1.1, fwidth(mCoord * 140.0));
         mBroad *= 1.0 - smoothstep(0.35, 1.1, fwidth(mCoord * 38.0));
-        roughnessFactor = clamp(roughnessFactor + mFine * 0.2 + mBroad * 0.12, 0.08, 1.0);
+        roughnessFactor = clamp(roughnessFactor + mFine * 0.15 + mBroad * 0.08, 0.08, 1.0);
         diffuseColor.rgb *= 1.0 + mFine * 0.16;
         ${ticks ? tickGlsl(ticks) : ""}`,
       )
@@ -138,7 +141,7 @@ export function makeMetal(finish: Finish, { grain = "turnedZ", envMapIntensity =
         "#include <opaque_fragment>",
         /* glsl */ `// Cap highlights by their brightest channel: glints stay gold and only just reach the bloom pass.
         float mPeak = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
-        outgoingLight *= min(1.0, 1.7 / max(mPeak, 0.001));
+        outgoingLight *= min(1.0, 1.5 / max(mPeak, 0.001));
         #include <opaque_fragment>`,
       );
     if (erosion) {

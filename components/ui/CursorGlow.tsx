@@ -34,7 +34,7 @@ export default function CursorGlow() {
     <div
       ref={ref}
       aria-hidden="true"
-      className="fixed left-0 top-0 z-[1] h-[450px] w-[450px] rounded-full opacity-0 pointer-events-none"
+      className="hidden [@media(pointer:fine)]:block fixed left-0 top-0 z-[1] h-[450px] w-[450px] max-w-full rounded-full opacity-0 pointer-events-none"
       style={{ background: "radial-gradient(circle, rgba(139, 92, 246, 0.05) 0%, transparent 70%)" }}
     />
   );

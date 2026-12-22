@@ -1,42 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 type TransitionOverlayProps = {
-  isTransitioning: boolean;
+  /** Fades the page to black before the intro plays again. */
+  darken: boolean;
   onSkip: () => void;
   showSkipButton: boolean;
 };
 
-export default function TransitionOverlay({
-  isTransitioning,
-  onSkip,
-  showSkipButton,
-}: TransitionOverlayProps) {
-  const [fading, setFading] = useState(false);
-
-  useEffect(() => {
-    if (!isTransitioning) {
-      return;
-    }
-    // Peak energy burst for ~140ms then dissipate
-    const timer1 = setTimeout(() => {
-      setFading(true);
-    }, 140);
-    const timer2 = setTimeout(() => {
-      setFading(false);
-    }, 600);
-    return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-    };
-  }, [isTransitioning]);
-
-  const showOverlay = isTransitioning || fading;
-
+/**
+ * Skip control, plus the fade that leads into a replay. The intro's own ending needs no effect on top of it: the
+ * particles rest exactly on the page's heading, and one simply becomes the other.
+ */
+export default function TransitionOverlay({ darken, onSkip, showSkipButton }: TransitionOverlayProps) {
   return (
     <>
-      {/* Skip Intro Button */}
       {showSkipButton && (
         <div className="fixed top-6 right-6 z-40 animate-fade-in">
           <button
@@ -49,23 +26,10 @@ export default function TransitionOverlay({
           </button>
         </div>
       )}
-
-      {/* Subtle Optical Flare / Anamorphic Streak at Handoff */}
-      {showOverlay && (
-        <div
-          className={`fixed inset-0 z-50 pointer-events-none transition-all duration-500 ease-out flex items-center justify-center ${
-            !fading
-              ? "opacity-100"
-              : "opacity-0"
-          }`}
-        >
-          {/* Soft violet/gold energy wave */}
-          <div className="absolute inset-0 bg-gradient-to-r from-violet-950/30 via-[#e2b065]/10 to-violet-950/30 mix-blend-screen" />
-          
-          {/* Anamorphic horizontal optical streak */}
-          <div className="w-[100vw] h-[2px] bg-gradient-to-r from-transparent via-[#ffd9a0] to-transparent blur-[1px] opacity-75" />
-        </div>
-      )}
+      <div
+        aria-hidden="true"
+        className={`fixed inset-0 z-50 pointer-events-none bg-[#030207] transition-opacity duration-[420ms] ease-in-out ${darken ? "opacity-100" : "opacity-0"}`}
+      />
     </>
   );
 }

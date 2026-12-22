@@ -41,10 +41,10 @@ const glassVertex = /* glsl */ `
     vec3 displaced = position;
     if (uDisintegrate > 0.0) {
       // 1. High-frequency structural vibration and edge tearing
-      float jitter = sin(dot(position.xy, vec2(18.5, 62.3)) * 12.0 + uTime * 65.0);
-      displaced += normal * jitter * uDisintegrate * 0.06;
-      displaced.x += sin(position.y * 28.0 + uTime * 45.0) * uDisintegrate * 0.045;
-      displaced.y += cos(position.x * 24.0 + uTime * 52.0) * uDisintegrate * 0.035;
+      float jitter = sin(dot(position.xy, vec2(18.5, 62.3)) * 12.0 + uTime * 24.0);
+      displaced += normal * jitter * uDisintegrate * 0.03;
+      displaced.x += sin(position.y * 28.0 + uTime * 17.0) * uDisintegrate * 0.02;
+      displaced.y += cos(position.x * 24.0 + uTime * 19.0) * uDisintegrate * 0.016;
     }
     vPos = displaced;
     vRest = position.xy;
@@ -88,7 +88,7 @@ const glassFragment = /* glsl */ `
     float strip = exp(-pow((d.y - 0.42) * 7.0, 2.0)) * smoothstep(-0.7, 0.5, d.x);
     float side = exp(-pow((d.x + 0.62) * 6.0, 2.0));
     float under = smoothstep(0.1, -0.8, d.y);
-    return vec3(1.0, 0.80, 0.54) * (strip * 0.9 + side * 0.5) + vec3(0.42, 0.16, 1.0) * under * 0.8;
+    return vec3(1.0, 0.93, 0.84) * (strip * 1.3 + side * 0.8) + vec3(0.42, 0.20, 0.95) * under * 0.6;
   }
 
   void main() {
@@ -120,34 +120,36 @@ const glassFragment = /* glsl */ `
     float film = 0.5 + 0.5 * sin(length(p - vec2(1.7, 1.5)) * 9.0 + fres * 14.0 - uTime * 0.25);
 
     // Faces: near-black glass. Only light that has a source is added to it.
-    vec3 faceLight = vec3(0.30, 0.085, 0.95) * lit * 0.13 * (0.8 + 0.4 * scan);
-    faceLight += vec3(0.16, 0.06, 0.42) * scan * 0.018;
+    vec3 faceLight = vec3(0.30, 0.085, 0.95) * lit * 0.085 * (0.8 + 0.4 * scan);
+    faceLight += vec3(0.14, 0.09, 0.30) * scan * 0.008;
     faceLight += iridescence(film * 0.6 + uv.x * 0.4) * (0.005 + fres * 0.055) * film;
-    faceLight += vec3(0.42, 0.18, 0.95) * exp(-edgeDist * 16.0) * 0.05;
+    faceLight += vec3(0.42, 0.18, 0.95) * exp(-edgeDist * 16.0) * 0.03;
 
     // Edge of the slab: clear, with light gathering along its two arrises as in thick optical glass.
     float arris = smoothstep(0.1, 0.172, abs(vPos.z));
-    vec3 sideLight = vec3(0.24, 0.08, 0.72) * (0.05 + arris * 0.35 + reach * 0.4) + vec3(0.8, 0.6, 0.38) * arris * fres * 0.12;
+    vec3 sideLight = vec3(0.17, 0.10, 0.42) * (0.02 + arris * 0.1 + reach * 0.22) + vec3(0.72, 0.68, 0.70) * arris * (0.02 + fres * 0.14);
 
     vec3 facing = dot(n, v) < 0.0 ? -n : n;
     // Surface reflection (Schlick, n = 1.5) of the studio lights.
     float schlick = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
-    vec3 reflection = studio(reflect(-v, facing)) * schlick;
+    // The lights are close to a wide panel, so each point sees them at a slightly different angle. That keeps a
+    // reflection to a band which slides across the glass as it turns, rather than washing over all of it at once.
+    vec3 near = vec3(p.x * 0.2 + p.y * 0.08, p.y * 0.12, 0.0) * isFace;
+    vec3 reflection = studio(reflect(-v, facing) + near) * schlick;
     // Light refracted through the slab. A slightly different index per channel splits it into colour at the edges.
     vec3 refraction = vec3(
       studio(refract(-v, facing, 1.0 / 1.46)).r,
       studio(refract(-v, facing, 1.0 / 1.51)).g,
       studio(refract(-v, facing, 1.0 / 1.57)).b
-    ) * mix(0.07, 0.003, isFace);
+    ) * mix(0.035, 0.003, isFace);
 
-    vec3 color = mix(sideLight, faceLight, isFace) + reflection * mix(0.9, 0.5, isFace) + refraction;
+    vec3 color = mix(sideLight, faceLight, isFace) + reflection * mix(1.0, 0.45, isFace) + refraction;
 
     // Where the glass is being built or eroded it burns violet, with gold at the very edge.
     float edge = erosionEdge(left);
     color += mix(vec3(0.5, 0.18, 1.5), vec3(1.7, 1.02, 0.46), edge * edge) * edge * 0.55;
 
-    float flicker = 0.975 + 0.025 * sin(uTime * 20.0);
-    gl_FragColor = vec4(color * flicker * min(uPower, 1.15), 1.0);
+    gl_FragColor = vec4(color * min(uPower, 1.15), 1.0);
   }
 `;
 
@@ -165,7 +167,7 @@ const rearGridFragment = /* glsl */ `
     float dots = 1.0 - smoothstep(0.05, 0.11, length(cell));
     vec2 border = smoothstep(vec2(0.0), vec2(0.12), vUv) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - vUv);
     float wave = 0.7 + 0.3 * sin(p.x * 1.6 - uTime * 0.9);
-    vec3 color = vec3(0.30, 0.13, 0.85) * dots * 0.17;
+    vec3 color = vec3(0.30, 0.17, 0.72) * dots * 0.1;
     gl_FragColor = vec4(color * border.x * border.y * wave * min(uPower, 1.0), 1.0);
   }
 `;
@@ -306,13 +308,14 @@ export default function HologramPanel({ refs }: HologramPanelProps) {
       const pixelWidth = mobile ? 1536 : 2304;
       built = createPanelTextures(fonts, pixelWidth, Math.min(8, gl.capabilities.getMaxAnisotropy()));
       setTextures(built);
+      refs.controls.current.artworkReady = true;
     });
     return () => {
       cancelled = true;
       built?.surface.dispose();
       built?.content.dispose();
     };
-  }, [gl, mobile]);
+  }, [gl, mobile, refs]);
 
   const metals = useMemo(() => {
     const erosion = { uDissolve: { value: 0 }, uReveal: { value: 0 } };
@@ -331,7 +334,19 @@ export default function HologramPanel({ refs }: HologramPanelProps) {
     [metals],
   );
 
-  const lightColors = useMemo(() => [hdr("#9a62ff", 0.9), hdr("#7a4dff", 0.45)], []);
+  const lightColors = useMemo(() => [hdr("#a07ee8", 0.5), hdr("#7f62d8", 0.2)], []);
+  // Held stable: the timeline animates these values, and a re-render must never put them back to zero.
+  const glassUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uPower: { value: 0 },
+      uDisintegrate: { value: 0 },
+      uSize: { value: [PANEL_WIDTH, PANEL_HEIGHT] },
+      uReveal: { value: 0 },
+      uDissolve: { value: 0 },
+    }),
+    [],
+  );
   const contentTint = useMemo(() => new Color(), []);
 
   useFrame(({ clock }, delta) => {
@@ -397,8 +412,8 @@ export default function HologramPanel({ refs }: HologramPanelProps) {
     // During disintegration phase (5.85s+), add physical chassis vibration jitter
     const pMesh = refs.panel.current;
     if (pMesh && disintegrate > 0.01 && disintegrate < 0.96) {
-      pMesh.position.x = (Math.sin(time * 85) * 0.016 + Math.cos(time * 110) * 0.01) * disintegrate;
-      pMesh.position.y = 0.72 + floatOffset + Math.sin(time * 95) * 0.014 * disintegrate;
+      pMesh.position.x = (Math.sin(time * 27) * 0.006 + Math.cos(time * 34) * 0.004) * disintegrate;
+      pMesh.position.y = 0.72 + floatOffset + Math.sin(time * 31) * 0.005 * disintegrate;
     }
 
     // In interactive mode (after intro finishes), pointer smoothly tilts rig
@@ -428,14 +443,7 @@ export default function HologramPanel({ refs }: HologramPanelProps) {
             }}
             vertexShader={glassVertex}
             fragmentShader={glassFragment}
-            uniforms={{
-              uTime: { value: 0 },
-              uPower: { value: 0 },
-              uDisintegrate: { value: 0 },
-              uSize: { value: [PANEL_WIDTH, PANEL_HEIGHT] },
-              uReveal: { value: 0 },
-              uDissolve: { value: 0 },
-            }}
+            uniforms={glassUniforms}
             transparent
             depthWrite={false}
             blending={AdditiveBlending}
@@ -471,7 +479,7 @@ export default function HologramPanel({ refs }: HologramPanelProps) {
         <mesh geometry={geometries.goldLine} material={metals.gold} />
         <mesh geometry={geometries.goldLineRear} material={metals.gold} />
         {geometries.cornersFront.map((geometry, index) => (
-          <mesh key={`corner-front-${index}`} geometry={geometry} material={metals.gold} />
+          <mesh key={`corner-front-${index}`} geometry={geometry} material={metals.chrome} />
         ))}
 
         {/* 4. Rear Machined Chassis Frame (z = -0.14) */}
@@ -479,7 +487,7 @@ export default function HologramPanel({ refs }: HologramPanelProps) {
 
         {/* 5. Side Structural Pillars spanning across Z depth (from -0.14 to +0.14) */}
         {geometries.pillarPositions.map((pos, idx) => (
-          <mesh key={`pillar-${idx}`} position={[pos[0], pos[1], 0]} material={metals.gold}>
+          <mesh key={`pillar-${idx}`} position={[pos[0], pos[1], 0]} material={metals.chrome}>
             <boxGeometry args={[0.03, 0.03, 0.28]} />
           </mesh>
         ))}

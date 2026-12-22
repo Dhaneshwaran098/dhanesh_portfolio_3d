@@ -36,8 +36,8 @@ const ringFragment = /* glsl */ `
     float fade = 1.0 - smoothstep(3.2, 4.9, r);
 
     float angle = atan(vUv.y - 0.5, vUv.x - 0.5);
-    float violet = line(r, 2.1, 0.008) * 0.55
-                 + line(r, 3.05, 0.007) * 0.34;
+    float violet = line(r, 2.1, 0.008) * 0.4
+                 + line(r, 3.05, 0.007) * 0.2;
 
     // Gold inlays are broken into arcs, like metal set into the floor and catching the light.
     float arcA = smoothstep(-0.15, 0.35, sin(angle * 2.0 + 0.6));
@@ -55,7 +55,7 @@ const ringFragment = /* glsl */ `
     float shade = smoothstep(1.72, 2.5, r);
     float spill = exp(-pow(max(r - 1.7, 0.0) * 0.95, 2.0)) * shade * 0.085;
 
-    vec3 light = vec3(0.5, 0.22, 1.2) * (violet + pulse * 0.4 + spill) + vec3(1.2, 0.82, 0.44) * gold;
+    vec3 light = vec3(0.5, 0.22, 1.2) * (violet + pulse * 0.2 + spill) + vec3(1.2, 0.82, 0.44) * gold;
     gl_FragColor = vec4(light * fade * uPower, 1.0);
   }
 `;
@@ -95,8 +95,8 @@ const shadowFragment = /* glsl */ `
     float r = length(vUv - 0.5) * 6.0;
     // Dense where the plates meet the floor, opening out softly: contact shadow plus ambient occlusion.
     float contact = 1.0 - smoothstep(1.8, 2.02, r);
-    float ambient = 1.0 - smoothstep(1.8, 2.9, r);
-    gl_FragColor = vec4(0.0, 0.0, 0.0, max(contact * 0.95, ambient * ambient * 0.8));
+    float ambient = 1.0 - smoothstep(1.8, 2.25, r);
+    gl_FragColor = vec4(0.0, 0.0, 0.0, max(contact * 0.95, ambient * ambient * 0.6));
   }
 `;
 
@@ -118,21 +118,21 @@ export default function Floor({ refs, quality }: { refs: IntroRefs; quality: Qua
         <planeGeometry args={[80, 80]} />
         {quality.reflector ? (
           <MeshReflectorMaterial
-            color="#050409"
-            metalness={0.65}
-            roughness={0.7}
-            resolution={512}
-            blur={[300, 80]}
+            color="#16161a"
+            metalness={0.6}
+            roughness={0.85}
+            resolution={1024}
+            blur={[420, 140]}
             mixBlur={1}
-            mixStrength={48}
-            mixContrast={1.15}
+            mixStrength={190}
+            mixContrast={1}
             depthScale={0.6}
             minDepthThreshold={0.35}
             maxDepthThreshold={1.5}
-            mirror={0}
+            mirror={0.92}
           />
         ) : (
-          <meshStandardMaterial color="#05040a" metalness={0.35} roughness={0.45} />
+          <meshStandardMaterial color="#040405" metalness={0.2} roughness={0.78} />
         )}
       </mesh>
       <ContactShadow />

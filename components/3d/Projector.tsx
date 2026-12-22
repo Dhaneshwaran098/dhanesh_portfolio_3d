@@ -81,10 +81,13 @@ const BEAM_BASE = -1.86;
 const BEAM_SHELLS = [
   { from: 0.56, to: 2.05, strength: 0.17, shafts: 0.55, gold: 0.0, color: [0.3, 0.09, 0.95], hot: [0.5, 0.24, 1.1] },
   { from: 0.42, to: 1.2, strength: 0.27, shafts: 1.0, gold: 0.6, color: [0.42, 0.15, 1.05], hot: [0.7, 0.45, 1.2] },
-  { from: 0.13, to: 0.34, strength: 0.3, shafts: 0.25, gold: 0.15, color: [0.52, 0.26, 1.1], hot: [0.95, 0.8, 1.25] },
+  { from: 0.13, to: 0.34, strength: 0.3, shafts: 0.25, gold: 0.15, color: [0.52, 0.26, 1.1], hot: [0.8, 0.62, 1.15] },
 ] as const;
 
-function BeamVolume({ height }: { height: number }) {
+/** Brightness of the beam, 0..1. The timeline narrows it when the panel is gone, and it fades out as it does. */
+const beamLevel = (refs: IntroRefs) => Math.min(Math.max(((refs.beam.current?.scale.x ?? 1) - 0.32) / 0.6, 0), 1);
+
+function BeamVolume({ refs, height }: { refs: IntroRefs; height: number }) {
   const materials = useMemo(
     () =>
       BEAM_SHELLS.map(
@@ -111,7 +114,12 @@ function BeamVolume({ height }: { height: number }) {
   );
   useEffect(() => () => materials.forEach((material) => material.dispose()), [materials]);
   useFrame(({ clock }) => {
-    for (const material of materials) material.uniforms.uTime.value = clock.elapsedTime;
+    // A tall, narrow beam (phones) is seen through more lit air, so it is dimmed to the same overall brightness.
+    const level = beamLevel(refs) * Math.min(1, (1.35 / height) ** 1.5);
+    materials.forEach((material, index) => {
+      material.uniforms.uTime.value = clock.elapsedTime;
+      material.uniforms.uStrength.value = BEAM_SHELLS[index].strength * level;
+    });
   });
 
   return (
@@ -149,14 +157,14 @@ function useIgnition(refs: IntroRefs) {
 }
 
 /** A fine ring of light climbs the beam and passes through the raised gold rings. */
-function BeamPulse({ height }: { height: number }) {
+function BeamPulse({ refs, height }: { refs: IntroRefs; height: number }) {
   const ring = useRef<Mesh>(null);
   useFrame(({ clock }) => {
     if (!ring.current) return;
     const p = (clock.elapsedTime * 0.55) % 1;
     ring.current.position.y = p * height;
     ring.current.scale.setScalar(0.55 + p * 1.1);
-    (ring.current.material as MeshBasicMaterial).opacity = Math.sin(p * Math.PI) * 0.16;
+    (ring.current.material as MeshBasicMaterial).opacity = Math.sin(p * Math.PI) * 0.14 * beamLevel(refs);
   });
   return (
     <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
@@ -190,8 +198,8 @@ export default function Projector({ refs }: ProjectorProps) {
       </group>
       <group ref={refs.beam} position={[0, lens, 0]} scale={[1, 0.001, 1]}>
         <group scale={[fit, 1, fit]}>
-          <BeamVolume height={beamHeight} />
-          <BeamPulse height={beamHeight} />
+          <BeamVolume refs={refs} height={beamHeight} />
+          <BeamPulse refs={refs} height={beamHeight} />
         </group>
       </group>
     </group>

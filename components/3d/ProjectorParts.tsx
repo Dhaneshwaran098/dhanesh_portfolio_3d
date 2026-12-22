@@ -105,8 +105,9 @@ const PLATE_HIGH = [1.41, -2.345] as const;
 /** Faceted housing around the base: black chrome plates carrying gold trim, cooling fins and small light slits. */
 function ArmourPlates() {
   const meshes = useMemo(() => {
-    const chrome = makeMetal("body", { grain: "drawn", envMapIntensity: 1.9 });
+    const chrome = makeMetal("body", { grain: "drawn", envMapIntensity: 1.5 });
     const gold = makeMetal("gold", { grain: "drawn", envMapIntensity: 1.6 });
+    const steel = makeMetal("light", { grain: "drawn", envMapIntensity: 1.3 });
     const slit = makeEmitter(HOT_GOLD, 0.1);
 
     const profile = new Shape([
@@ -156,9 +157,9 @@ function ArmourPlates() {
       // Gold trim along each shoulder.
       onFace([0.009, 0.012, 0.54], gold, all.map((index) => ({ plate: index, along: 0.94, side: 0 }))),
       // Cooling fins on every other plate.
-      onFace([0.075, 0.016, 0.007], gold, finned.flatMap((index) => Array.from({ length: 13 }, (_, fin) => ({ plate: index, along: 0.44, side: (fin - 6) * 0.026 })))),
+      onFace([0.075, 0.016, 0.007], steel, finned.flatMap((index) => Array.from({ length: 13 }, (_, fin) => ({ plate: index, along: 0.44, side: (fin - 6) * 0.026 })))),
       // A framed light slit on the rest.
-      onFace([0.03, 0.01, 0.27], gold, lit.map((index) => ({ plate: index, along: 0.42, side: 0 }))),
+      onFace([0.03, 0.01, 0.27], steel, lit.map((index) => ({ plate: index, along: 0.42, side: 0 }))),
       onFace([0.007, 0.015, 0.24], slit, lit.map((index) => ({ plate: index, along: 0.42, side: 0 }))),
     ];
   }, []);
@@ -308,7 +309,7 @@ export function DeckRings({ refs }: { refs: IntroRefs }) {
       <group position={[0, DECK.baseTop + 0.016, 0]} rotation={UPRIGHT}>
         <group ref={refs.outerRing} scale={0.001}>
           <Spinner speed={0.11}>
-            <NotchedRing inner={1.09} outer={1.25} depth={0.032} teeth={180} finish="gold" ticks={{ inner: 1.196, outer: 1.244, count: 180 }} />
+            <NotchedRing inner={1.09} outer={1.25} depth={0.032} teeth={180} finish="ring" ticks={{ inner: 1.196, outer: 1.244, count: 180 }} />
             <ArcGlow
               radius={1.17}
               z={0.02}

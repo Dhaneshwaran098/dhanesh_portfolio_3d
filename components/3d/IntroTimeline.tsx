@@ -4,17 +4,41 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { gsap } from "gsap";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { PerspectiveCamera } from "three";
 import type { IntroRefs } from "@/components/3d/IntroRefs";
 import { LIFT } from "@/components/3d/OrbitalRings";
 import { CAMERA_FOV, HERO_CAMERA_Y, HERO_LOOK_Y, heroCameraZ } from "@/components/3d/cameraSpec";
+import { curve, erosionAt } from "@/components/3d/motionCurves";
 
 type IntroTimelineProps = {
   refs: IntroRefs;
   ready: boolean;
   onComplete: () => void;
 };
+
+/**
+ * One uninterrupted camera move. It creeps in on the waking machine, cranes up and back as the beam fires, drifts
+ * around the turning panel, leans into the particle flight, and settles on the exact framing the page is drawn for.
+ */
+function cameraPath(mobile: boolean) {
+  const hero = heroCameraZ(mobile);
+  const open = mobile ? { x: -0.3, y: -0.75, z: 8.6, look: -1.5 } : { x: -1.05, y: -0.72, z: 6.3, look: -1.72 };
+  const drift = mobile ? 0.5 : 1;
+  const near = mobile ? 9.9 : 9.3;
+  return {
+    x: curve([[0, open.x], [1.5, open.x * 0.5], [2.8, 0.04 * drift], [3.8, 0.3 * drift], [5.6, -0.16 * drift], [8, 0]]),
+    y: curve([[0, open.y], [1.5, open.y + 0.17], [2.8, HERO_CAMERA_Y - 0.02], [3.9, 0.54], [5.6, 0.45], [8, HERO_CAMERA_Y]]),
+    z: curve([[0, open.z], [1.25, open.z - 0.16], [2.95, hero], [4.2, near + 0.05], [5.85, near - 0.1], [7.2, hero - 0.7], [8, hero]]),
+    look: curve([[0, open.look], [1.3, open.look + 0.04], [2.9, HERO_LOOK_Y]]),
+  };
+}
+
+/** Panel break-up (0..1), flight (1..2) and convergence (2..3) as one accelerating, then settling, motion. */
+const burstPath = curve([[5.85, 0], [6.2, 0.28], [6.5, 0.6], [6.8, 1.02], [7.4, 1.95], [8, 3]]);
+
+/** The studio lights travel slowly around the set, so highlights glide over the chrome even when it stands still. */
+const sweepPath = curve([[0, -0.75], [2.4, 0], [5.85, 0.3], [8.5, 0.42]]);
 
 export default function IntroTimeline({ refs, ready, onComplete }: IntroTimelineProps) {
   const { camera, pointer, size } = useThree();
@@ -25,11 +49,22 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
     onCompleteRef.current = onComplete;
   }, [onComplete]);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
+  const path = useMemo(() => cameraPath(isMobile), [isMobile]);
 
   useFrame((_, delta) => {
     const persCamera = camera as PerspectiveCamera;
     const panel = refs.panel.current;
     const panelShader = refs.panelShader.current;
+
+    // Camera, break-up and light sweep follow continuous curves, read at the timeline's own time so seeking still works.
+    if (timelineRef.current && !refs.controls.current.interactive) {
+      const at = timelineRef.current.time();
+      camera.position.set(path.x(at), path.y(at), path.z(at));
+      refs.controls.current.lookY = path.look(at);
+      refs.controls.current.sweep = sweepPath(at);
+      refs.controls.current.burst = burstPath(at);
+      if (panelShader?.uniforms.uDisintegrate) panelShader.uniforms.uDisintegrate.value = erosionAt(refs.controls.current.burst);
+    }
 
     // Handle manual diagnostic override from ?rotationTest
     if (refs.controls.current.manualOverride && panel) {
@@ -86,7 +121,8 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
       camera.position.y += (targetY - camera.position.y) * Math.min(delta * 0.7, 1);
     }
     camera.lookAt(0, refs.controls.current.lookY, 0);
-  });
+    // Runs before the rest of the scene, so everything drawn in a frame agrees on the same moment.
+  }, -1);
 
   useEffect(() => {
     if (!ready) return;
@@ -125,9 +161,6 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
       reducedTimeline.to({}, { duration: 0.55 });
       return () => reducedTimeline.kill();
     }
-
-    const camZBase = heroCameraZ(isMobile);
-    const camZRot = isMobile ? 9.9 : 9.35;
 
     const timeline = gsap.timeline({
       onComplete: finish,
@@ -215,10 +248,9 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
     }
     if (beamLight) gsap.set(beamLight, { intensity: 0 });
     if (rimLight) gsap.set(rimLight, { intensity: 5.5 });
-    // Opens close and low on the optics, slightly off-axis.
-    const opening = isMobile ? { x: -0.3, y: -0.75, z: 8.6, lookY: -1.5 } : { x: -1.05, y: -0.72, z: 6.3, lookY: -1.72 };
-    gsap.set(camera.position, { x: opening.x, y: opening.y, z: opening.z });
-    refs.controls.current.lookY = opening.lookY;
+    // Opens close and low on the optics, slightly off-axis (see cameraPath).
+    camera.position.set(path.x(0), path.y(0), path.z(0));
+    refs.controls.current.lookY = path.look(0);
     persCamera.fov = CAMERA_FOV;
     persCamera.updateProjectionMatrix();
 
@@ -228,10 +260,6 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
     timeline.addLabel("void", 0);
     // Subtle twinkling cosmic stars awaken smoothly in near-black void
     setMatOpacity(ambientMaterial, 0.78, 1.25, "sine.out", 0);
-    // One continuous crane move: drifts along the machine while it wakes, then rises and pulls back as the beam fires.
-    timeline.to(camera.position, { x: opening.x * 0.45, y: opening.y + 0.16, duration: 1.75, ease: "sine.inOut" }, 0);
-    timeline.to(camera.position, { x: 0, y: HERO_CAMERA_Y, z: camZBase, duration: 1.25, ease: "power2.inOut" }, 1.55);
-    timeline.to(refs.controls.current, { lookY: HERO_LOOK_Y, duration: 1.25, ease: "power2.inOut", overwrite: false }, 1.55);
     timeline.to(refs.controls.current, { studio: 1, duration: 1.5, ease: "sine.inOut", overwrite: false }, 0.2);
 
     timeline.addLabel("projector", 0.82);
@@ -346,30 +374,6 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
       3.80,
     );
 
-    // Camera Choreography (Subtle elevation and depth approach)
-    timeline.to(
-      camera.position,
-      {
-        x: 0.28,
-        y: 0.52,
-        z: camZRot,
-        duration: 1.00,
-        ease: "power2.inOut",
-      },
-      2.80,
-    );
-    timeline.to(
-      camera.position,
-      {
-        x: -0.1,
-        y: 0.46,
-        z: camZRot - 0.1,
-        duration: 1.55,
-        ease: "power2.out",
-      },
-      3.80,
-    );
-
     // Specular rim light sweeps with the rotation to catch all bevels and side rails
     if (rimLight) {
       timeline.to(
@@ -403,24 +407,17 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
     // =========================================================================
     timeline.addLabel("destabilize", 5.85);
     // Frame vibration begins; particles detach directly from hologram surfaces
-    if (panelShader?.uniforms.uDisintegrate) {
-      timeline.to(panelShader.uniforms.uDisintegrate, { value: 0.35, duration: 0.35, ease: "power1.in" }, 5.85);
-    }
     setMatOpacity(burstMaterial, 0.95, 0.30, "power2.out", 5.85);
-    timeline.to(refs.controls.current, { burst: 0.40, duration: 0.35, ease: "power1.in", overwrite: false }, 5.85);
 
     // =========================================================================
     // 6.20s – 6.80s : PHASE 6 — PHYSICAL DISINTEGRATION ACCELERATION
     // =========================================================================
     timeline.addLabel("disintegrate", 6.20);
     // UI elements & glass shred into thousands of luminous particles
-    if (panelShader?.uniforms.uDisintegrate) {
-      timeline.to(panelShader.uniforms.uDisintegrate, { value: 1.0, duration: 0.55, ease: "power2.in" }, 6.20);
-    }
     // The panel erodes in place (see uDisintegrate) instead of shrinking away; it is only hidden once nothing is left.
     timeline.set(panel.scale, { x: 0.001, y: 0.001, z: 0.001 }, 6.78);
-    timeline.to(refs.controls.current, { burst: 1.0, duration: 0.60, ease: "power2.in", overwrite: false }, 6.20);
-    timeline.to(beam.scale, { x: 0.001, z: 0.001, duration: 0.55, ease: "power2.inOut" }, 6.25);
+    // The beam narrows a little and dims out (see BeamVolume); it never closes to a hard line.
+    timeline.to(beam.scale, { x: 0.3, z: 0.3, duration: 0.55, ease: "power2.inOut" }, 6.25);
     timeline.set(beam.scale, { y: 0.001 }, 6.82);
     if (beamLight) timeline.to(beamLight, { intensity: 0, duration: 0.45, ease: "power2.out" }, 6.30);
 
@@ -429,8 +426,6 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
     // =========================================================================
     timeline.addLabel("particle-pass", 6.80);
     // Particles expand rapidly through 3D space as camera flies through
-    timeline.to(refs.controls.current, { burst: 2.0, duration: 0.60, ease: "power2.out", overwrite: false }, 6.80);
-    timeline.to(camera.position, { z: camZBase - 0.75, duration: 0.60, ease: "power2.inOut" }, 6.80);
 
     // Their work done, the gold rings level out and return to the housing, clearing the frame for the typography.
     timeline.to([liftOuter.rotation, liftInner.rotation], { x: 0, duration: 0.4, ease: "power2.inOut" }, 6.6);
@@ -442,8 +437,6 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
     // =========================================================================
     timeline.addLabel("reorganize", 7.40);
     // Particles magnetically converge: DHANESHWARAN -> FULL STACK DEVELOPER -> Mission
-    timeline.to(refs.controls.current, { burst: 3.0, duration: 0.60, ease: "power2.inOut", overwrite: false }, 7.40);
-    timeline.to(camera.position, { z: camZBase, y: HERO_CAMERA_Y, x: 0, duration: 0.60, ease: "power2.inOut" }, 7.40);
 
     // =========================================================================
     // 8.00s – 8.50s : PHASE 9 — STABLE HERO TYPOGRAPHY HOLD (0.50s recognizable hold)
@@ -479,8 +472,6 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
     return () => {
       timeline.kill();
       gsap.killTweensOf([
-        camera.position,
-        persCamera,
         projector.scale,
         outerRing.scale,
         outerRing.rotation,
@@ -500,7 +491,7 @@ export default function IntroTimeline({ refs, ready, onComplete }: IntroTimeline
         rimLight,
       ]);
     };
-  }, [camera, isMobile, ready, refs]);
+  }, [camera, path, ready, refs]);
 
   return null;
 }

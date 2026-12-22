@@ -186,8 +186,8 @@ function drawSurface(ctx: Ctx) {
   // Soft, transparent background wash
   panelPath(ctx, 16);
   const wash = ctx.createLinearGradient(0, 0, 0, GRID_H);
-  wash.addColorStop(0, "rgba(80, 45, 170, 0.0)");
-  wash.addColorStop(1, "rgba(120, 50, 210, 0.05)");
+  wash.addColorStop(0, "rgba(70, 55, 120, 0.0)");
+  wash.addColorStop(1, "rgba(90, 60, 170, 0.025)");
   ctx.fillStyle = wash;
   ctx.fill();
 
@@ -202,8 +202,8 @@ function drawSurface(ctx: Ctx) {
 
   // Center CTAs
   const primary = ctx.createLinearGradient(BTN_PRIMARY.x, 0, BTN_PRIMARY.x + BTN_PRIMARY.w, 0);
-  primary.addColorStop(0, "rgba(105, 55, 225, 0.85)");
-  primary.addColorStop(1, "rgba(140, 80, 235, 0.75)");
+  primary.addColorStop(0, "rgba(92, 56, 190, 0.8)");
+  primary.addColorStop(1, "rgba(122, 78, 214, 0.7)");
   cutRect(ctx, BTN_PRIMARY.x, BTN_Y, BTN_PRIMARY.w, BTN_H, 6);
   ctx.fillStyle = primary;
   ctx.fill();
