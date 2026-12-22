@@ -30,9 +30,9 @@ export default function NovaQuickActions({ onSelectPrompt, disabled, compact }: 
             type="button"
             disabled={disabled}
             onClick={() => onSelectPrompt(suggestion.replace(/^[^\w\s]+/, "").trim())}
-            className="group shrink-0 whitespace-nowrap min-h-10 sm:min-h-8 px-3 rounded-lg border border-purple-500/25 bg-purple-950/30 hover:border-cyan-400/60 hover:bg-purple-900/40 text-purple-200 hover:text-white text-[13px] transition-all duration-200 cursor-pointer shadow-[0_2px_10px_rgba(0,0,0,0.3)] hover:shadow-[0_0_15px_rgba(34,211,238,0.25)] hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:pointer-events-none text-left"
+            className="group shrink-0 whitespace-nowrap min-h-10 sm:min-h-8 px-3 rounded-lg border border-line bg-white/[0.03] hover:border-violet-400/50 hover:bg-white/[0.07] text-body hover:text-white text-sm transition-all duration-200 cursor-pointer shadow-[0_2px_10px_rgba(0,0,0,0.3)] hover:shadow-[0_0_15px_rgba(139,92,246,0.25)] hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:pointer-events-none text-left"
           >
-            <span className="group-hover:text-cyan-300 transition-colors">
+            <span className="group-hover:text-violet-300 transition-colors">
               {suggestion}
             </span>
           </button>

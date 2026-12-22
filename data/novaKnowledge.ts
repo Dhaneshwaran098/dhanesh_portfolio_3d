@@ -1,5 +1,5 @@
 import { PROJECTS_DATA, type Project } from "@/data/projects";
-import { GITHUB_URL, LINKEDIN_URL } from "@/data/socialLinks";
+import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL } from "@/data/socialLinks";
 
 /**
  * NOVA's facts about Dhaneshwaran. Everything here must match what the
@@ -16,7 +16,7 @@ export const NOVA_PROFILE = {
   // Same fact worded for Gemini, which misread the short form as "in his second year"
   academicProgress: "first two years of a four-year degree completed, 7.9 CGPA",
   location: "Chennai, India",
-  email: "dhanesh.dev.tech@gmail.com",
+  email: CONTACT_EMAIL,
   status: "Open to Full Stack and Software Developer roles, internships and technical collaborations",
   leetcode: "24+ LeetCode problems solved",
 };

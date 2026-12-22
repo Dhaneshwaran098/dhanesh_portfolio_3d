@@ -95,49 +95,49 @@ export default function NovaPanel({
       ref={panelRef}
       data-lenis-prevent="true"
       onWheel={(e) => e.stopPropagation()}
-      className="fixed bottom-3 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 z-[9999] sm:w-[440px] h-[calc(100dvh-24px)] sm:h-[82dvh] max-h-[680px] flex flex-col rounded-2xl border border-purple-500/35 bg-[#0a0715]/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] overflow-hidden animate-modalEnter transition-all overscroll-contain"
+      className="fixed bottom-3 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 z-[9999] sm:w-[440px] h-[calc(100dvh-24px)] sm:h-[82dvh] max-h-[680px] flex flex-col rounded-2xl border border-line-strong bg-[#0a0715]/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] overflow-hidden animate-modalEnter transition-all overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="NOVA Holographic AI Assistant"
     >
       {/* Top Ambient HUD Light Streak */}
-      <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_12px_#22d3ee] pointer-events-none" />
+      <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-violet-400 to-transparent shadow-[0_0_12px_#a78bfa] pointer-events-none" />
 
       {/* Cyber Corner HUD Accents */}
-      <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-cyan-400/70 pointer-events-none rounded-tl-sm" />
-      <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-cyan-400/70 pointer-events-none rounded-tr-sm" />
-      <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-cyan-400/70 pointer-events-none rounded-bl-sm" />
-      <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-cyan-400/70 pointer-events-none rounded-br-sm" />
+      <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-violet-400/50 pointer-events-none rounded-tl-sm" />
+      <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-violet-400/50 pointer-events-none rounded-tr-sm" />
+      <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-violet-400/50 pointer-events-none rounded-bl-sm" />
+      <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-violet-400/50 pointer-events-none rounded-br-sm" />
 
       {/* 1. Header Area */}
-      <header className="px-4 py-3 border-b border-purple-500/25 bg-[#0e091e]/90 flex items-center justify-between select-none relative z-10">
+      <header className="px-4 py-3 border-b border-line bg-[#0e091e]/90 flex items-center justify-between select-none relative z-10">
         <div className="flex items-center gap-3">
           <NovaCore state={novaState} size="sm" />
-          <div className="font-mono text-left">
+          <div className="text-left">
             <div className="flex items-center gap-2">
               <span className="text-sm font-extrabold tracking-wider text-white">
                 NOVA
               </span>
-              <span className="px-1.5 rounded bg-cyan-950/80 border border-cyan-400/40 text-cyan-300 text-[11px] font-medium">
+              <span className="px-1.5 rounded bg-violet-500/10 border border-violet-400/50 text-violet-300 text-xs font-medium">
                 {STATE_LABEL[novaState]}
               </span>
             </div>
-            <div className="text-[11px] text-purple-300/70">
+            <div className="text-xs text-muted">
               Portfolio assistant
             </div>
           </div>
         </div>
 
         {/* Header Action Buttons */}
-        <div className="flex items-center gap-1.5 font-mono text-xs">
+        <div className="flex items-center gap-1.5 text-xs">
           {/* TTS Audio Toggle */}
           <button
             type="button"
             onClick={onToggleSpeech}
             className={`flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
               isSpeechEnabled
-                ? "border-cyan-400/60 bg-cyan-950/50 text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.3)]"
-                : "border-purple-500/20 bg-purple-950/20 text-purple-400/60 hover:text-purple-200"
+                ? "border-violet-400/50 bg-violet-500/10 text-violet-300 shadow-[0_0_10px_rgba(139,92,246,0.3)]"
+                : "border-line bg-white/[0.03] text-muted hover:text-white"
             }`}
             title={isSpeechEnabled ? "Voice Output Active (Click to Mute)" : "Voice Output Muted (Click to Enable)"}
             aria-pressed={isSpeechEnabled}
@@ -157,7 +157,7 @@ export default function NovaPanel({
           <button
             type="button"
             onClick={onClearChat}
-            className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-purple-400/50 text-purple-400 hover:text-purple-200 transition-colors cursor-pointer"
+            className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-line bg-white/[0.03] hover:border-violet-400/50 text-muted hover:text-white transition-colors cursor-pointer"
             title="Reset conversation"
             aria-label="Reset conversation"
           >
@@ -170,7 +170,7 @@ export default function NovaPanel({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-rose-400/60 hover:bg-rose-950/30 text-purple-400 hover:text-rose-300 transition-colors cursor-pointer"
+            className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-line bg-white/[0.03] hover:border-rose-400/60 hover:bg-rose-950/30 text-muted hover:text-rose-300 transition-colors cursor-pointer"
             title="Close NOVA"
             aria-label="Close NOVA"
           >
@@ -190,7 +190,7 @@ export default function NovaPanel({
       />
 
       {/* 3. Quick Action Chips (one scrolling row once a conversation has started) */}
-      <div className="px-3 border-t border-purple-900/30 bg-[#0c0817]/80">
+      <div className="px-3 border-t border-line bg-surface/80">
         <NovaQuickActions onSelectPrompt={onSendMessage} disabled={isThinking} compact={messages.length > 1} />
       </div>
 

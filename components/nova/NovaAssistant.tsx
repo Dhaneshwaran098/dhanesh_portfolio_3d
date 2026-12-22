@@ -83,9 +83,9 @@ export default function NovaAssistant() {
     const el = document.getElementById(targetId);
     if (el) {
       el.scrollIntoView({ behavior: "smooth" });
-      el.classList.add("ring-1", "ring-cyan-400/40");
+      el.classList.add("ring-1", "ring-gold-400/70");
       setTimeout(() => {
-        el.classList.remove("ring-1", "ring-cyan-400/40");
+        el.classList.remove("ring-1", "ring-gold-400/70");
       }, 1600);
     }
   }, []);

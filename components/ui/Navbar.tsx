@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const NAV_ITEMS = [
-  { label: "ABOUT", href: "#about" },
-  { label: "SKILLS", href: "#skills" },
-  { label: "PROJECTS", href: "#projects" },
-  { label: "EXPERIENCE", href: "#experience" },
-  { label: "CYBERSECURITY", href: "#cybersecurity" },
-  { label: "CONTACT", href: "#contact" },
+  { label: "About", href: "#about" },
+  { label: "Skills", href: "#skills" },
+  { label: "Projects", href: "#projects" },
+  { label: "Experience", href: "#experience" },
+  { label: "Cybersecurity", href: "#cybersecurity" },
+  { label: "Contact", href: "#contact" },
 ];
 
 type NavbarProps = {
@@ -17,7 +17,7 @@ type NavbarProps = {
 
 export default function Navbar({ onReplayIntro }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressRef = useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState("hero");
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -26,8 +26,8 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
       setScrolled(window.scrollY > 40);
       const winScroll = document.documentElement.scrollTop || document.body.scrollTop;
       const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-      const scrolledPct = height > 0 ? (winScroll / height) * 100 : 0;
-      setScrollProgress(scrolledPct);
+      // Written straight to the bar: a state update here would re-render the header on every scroll event
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${height > 0 ? winScroll / height : 0})`;
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -64,21 +64,18 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
 
   return (
     <>
-      {/* 14. Scroll Progress Indicator (Desktop & Tablet) */}
+      {/* Scroll progress */}
       <div
         className="fixed top-0 left-0 right-0 h-[2px] z-[60] bg-transparent pointer-events-none"
         aria-hidden="true"
       >
-        <div
-          className="h-full bg-gradient-to-r from-cyan-400 via-violet-500 to-fuchsia-400 transition-[width] duration-150 ease-out shadow-[0_0_8px_rgba(34,211,238,0.7)]"
-          style={{ width: `${scrollProgress}%` }}
-        />
+        <div ref={progressRef} className="h-full origin-left bg-gradient-to-r from-violet-500 to-gold-400" style={{ transform: "scaleX(0)" }} />
       </div>
 
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           scrolled
-            ? "bg-[#030207]/85 backdrop-blur-md border-b border-purple-500/15 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.8)]"
+            ? "bg-ink/85 backdrop-blur-md border-b border-line py-3 shadow-[0_10px_30px_rgba(0,0,0,0.8)]"
             : "bg-transparent py-5"
         }`}
       >
@@ -86,10 +83,10 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
           {/* Left: Brand Name */}
           <a
             href="#top"
-            className="group flex items-center gap-2.5 text-white no-underline focus:outline-none"
+            className="group flex items-center gap-2.5 text-white no-underline"
           >
-            <div className="w-2 h-2 rounded-full bg-violet-400 shadow-[0_0_10px_#a855f7] group-hover:scale-125 transition-transform" />
-            <span className="font-mono text-sm font-semibold tracking-wider text-slate-100 group-hover:text-violet-200 transition-colors">
+            <div className="w-2 h-2 rounded-full bg-violet-400 group-hover:scale-125 transition-transform" />
+            <span className="text-sm font-semibold tracking-wider text-white group-hover:text-violet-300 transition-colors">
               DHANESHWARAN
             </span>
           </a>
@@ -102,15 +99,15 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
                 <a
                   key={item.label}
                   href={item.href}
-                  className={`relative font-mono text-xs tracking-wider transition-all duration-200 py-1 ${
+                  className={`relative text-sm transition-all duration-200 py-1 ${
                     isActive
-                      ? "text-cyan-300 font-semibold drop-shadow-[0_0_8px_rgba(34,211,238,0.4)]"
-                      : "text-slate-300/70 hover:text-white"
+                      ? "text-white font-medium"
+                      : "text-muted hover:text-white"
                   }`}
                 >
                   <span>{item.label}</span>
                   {isActive && (
-                    <span className="absolute -bottom-0.5 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_8px_#22d3ee] animate-fadeIn" />
+                    <span className="absolute -bottom-0.5 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-gold-400 to-transparent animate-fadeIn" />
                   )}
                 </a>
               );
@@ -123,7 +120,7 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
             <button
               type="button"
               onClick={onReplayIntro}
-              className="p-1.5 rounded-full border border-purple-500/20 hover:border-violet-400 bg-purple-950/20 hover:bg-purple-900/30 text-purple-300 hover:text-white transition-all cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-line hover:border-violet-400/50 bg-white/[0.03] hover:bg-white/[0.07] text-body hover:text-white transition-all cursor-pointer"
               title="Replay 3D Hologram Intro"
               aria-label="Replay 3D Hologram Intro"
             >
@@ -133,13 +130,13 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
             </button>
           )}
 
-          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-purple-500/20 bg-purple-950/20 backdrop-blur-sm">
+          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-line bg-white/[0.03] backdrop-blur-sm">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gold-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-gold-400" />
             </span>
-            <span className="font-mono text-[10px] tracking-widest text-purple-200/90 font-medium">
-              AVAILABLE FOR OPPORTUNITIES
+            <span className="text-sm text-body">
+              Available for opportunities
             </span>
           </div>
         </div>
@@ -148,8 +145,9 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
         <button
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="lg:hidden p-2 rounded border border-purple-500/30 text-purple-200 hover:text-white bg-purple-950/20 focus:outline-none"
+          className="lg:hidden flex h-11 w-11 items-center justify-center rounded-lg border border-line text-body hover:text-white bg-white/[0.03]"
           aria-label="Toggle navigation menu"
+          aria-expanded={mobileOpen}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             {mobileOpen ? (
@@ -163,21 +161,21 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-[#030207]/95 border-b border-purple-500/20 px-6 py-6 backdrop-blur-xl flex flex-col gap-4 shadow-2xl">
+        <div className="lg:hidden bg-ink/95 border-b border-line px-6 py-6 backdrop-blur-xl flex flex-col gap-4 shadow-2xl">
           {NAV_ITEMS.map((item) => (
             <a
               key={item.label}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className="font-mono text-sm tracking-wider text-slate-200 hover:text-violet-300 py-2 border-b border-purple-900/30 flex items-center justify-between"
+              className="text-base text-white hover:text-violet-300 py-2 border-b border-line flex items-center justify-between"
             >
               <span>{item.label}</span>
-              <span className="text-purple-400/50 text-xs">→</span>
+              <span className="text-muted text-xs">→</span>
             </a>
           ))}
-          <div className="flex items-center gap-2 pt-2 text-[10px] font-mono text-purple-300/80">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />
-            <span>AVAILABLE FOR OPPORTUNITIES</span>
+          <div className="flex items-center gap-2 pt-2 text-sm text-body">
+            <span className="w-2 h-2 rounded-full bg-gold-400" />
+            <span>Available for opportunities</span>
           </div>
         </div>
       )}

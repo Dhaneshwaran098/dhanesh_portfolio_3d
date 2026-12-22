@@ -38,11 +38,11 @@ export default function NovaInput({
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-purple-500/20 bg-[#07050e]/90 relative z-10 font-mono"
+      className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-line bg-ink/90 relative z-10"
     >
       <div className="flex items-center gap-2">
         {/* Terminal Indicator */}
-        <span className="text-cyan-400 font-bold text-sm pl-1 select-none">&gt;</span>
+        <span className="text-violet-300 font-bold text-sm pl-1 select-none">&gt;</span>
 
         {/* Text Input */}
         <input
@@ -52,7 +52,7 @@ export default function NovaInput({
           onKeyDown={handleKeyDown}
           disabled={disabled}
           placeholder={isListening ? "Listening..." : "Ask NOVA anything"}
-          className="min-w-0 h-11 flex-1 bg-purple-950/30 border border-purple-500/30 focus:border-cyan-400 focus:shadow-[0_0_15px_rgba(34,211,238,0.25)] rounded-lg px-3 text-base sm:text-sm text-purple-100 placeholder:text-purple-300/50 focus:outline-none transition-all font-sans"
+          className="min-w-0 h-11 flex-1 bg-white/[0.03] border border-line focus:border-violet-400/50 focus:shadow-[0_0_15px_rgba(139,92,246,0.25)] rounded-lg px-3 text-base sm:text-sm text-body placeholder:text-muted focus:outline-none transition-all font-sans"
           aria-label="Ask NOVA AI Assistant"
         />
 
@@ -65,8 +65,8 @@ export default function NovaInput({
             aria-pressed={isListening}
             className={`h-11 w-11 shrink-0 disabled:opacity-50 rounded-lg border transition-all cursor-pointer flex items-center justify-center ${
               isListening
-                ? "bg-emerald-950/70 border-emerald-400 text-emerald-300 shadow-[0_0_15px_rgba(52,211,153,0.5)]"
-                : "bg-purple-950/40 border-purple-500/30 text-purple-300 hover:text-cyan-300 hover:border-cyan-400/50"
+                ? "bg-gold-400/10 border-gold-400/30 text-gold-300 shadow-[0_0_15px_rgba(220,183,120,0.5)]"
+                : "bg-white/[0.03] border-line text-body hover:text-violet-300 hover:border-violet-400/50"
             }`}
             title={isListening ? "Stop listening" : "Voice input"}
             aria-label={isListening ? "Stop voice listening" : "Start voice listening"}
@@ -86,11 +86,11 @@ export default function NovaInput({
         <button
           type="submit"
           disabled={!input.trim() || disabled}
-          className="h-11 shrink-0 px-3.5 rounded-lg border border-cyan-400/60 bg-gradient-to-r from-cyan-950/70 to-purple-950/70 hover:from-cyan-900/90 hover:to-purple-900/90 text-cyan-200 hover:text-white font-bold text-xs tracking-wider transition-all disabled:opacity-40 disabled:pointer-events-none cursor-pointer shadow-[0_0_12px_rgba(6,182,212,0.2)] hover:shadow-[0_0_20px_rgba(6,182,212,0.4)] active:scale-95 flex items-center gap-1.5"
+          className="h-11 shrink-0 px-3.5 rounded-lg border border-violet-400/50 bg-gradient-to-r from-violet-950/70 to-violet-950/70 hover:from-violet-900/90 hover:to-violet-900/90 text-violet-300 hover:text-white font-bold text-xs tracking-wider transition-all disabled:opacity-40 disabled:pointer-events-none cursor-pointer shadow-[0_0_12px_rgba(139,92,246,0.2)] hover:shadow-[0_0_20px_rgba(139,92,246,0.4)] active:scale-95 flex items-center gap-1.5"
           aria-label="Send message to NOVA"
         >
           <span className="hidden sm:inline">SEND</span>
-          <svg className="h-4 w-4 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <svg className="h-4 w-4 text-violet-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19V5m0 0l-6 6m6-6l6 6" />
           </svg>
         </button>

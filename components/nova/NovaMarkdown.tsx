@@ -9,7 +9,7 @@ function renderInline(text: string): React.ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded-[5px] border border-purple-400/20 bg-purple-400/10 px-1.5 py-px font-mono text-[0.86em] text-cyan-200 [overflow-wrap:anywhere]"
+          className="rounded-[5px] border border-line bg-violet-400/10 px-1.5 py-px font-mono text-[0.86em] text-violet-300 [overflow-wrap:anywhere]"
         >
           {part.slice(1, -1)}
         </code>
@@ -34,7 +34,7 @@ function renderInline(text: string): React.ReactNode[] {
           href={link[2]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-cyan-300 underline decoration-cyan-400/40 underline-offset-2 hover:decoration-cyan-300"
+          className="text-violet-300 underline decoration-violet-400/40 underline-offset-2 hover:decoration-violet-300"
         >
           {link[1]}
         </a>
@@ -73,15 +73,15 @@ export default function NovaMarkdown({ text }: { text: string }) {
       while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i++]);
       i++; // closing fence, or past the end if the reply was cut off
       blocks.push(
-        <div key={key} className="overflow-hidden rounded-lg border border-purple-400/20 bg-[#05030b]">
+        <div key={key} className="overflow-hidden rounded-lg border border-line bg-[#05030b]">
           {fence[1] && (
-            <div className="border-b border-purple-400/15 px-3 py-1 font-mono text-[11px] text-purple-300/70">
+            <div className="border-b border-line px-3 py-1 font-mono text-xs text-muted">
               {fence[1]}
             </div>
           )}
           <pre
             tabIndex={0}
-            className="nova-code overflow-x-auto px-3 py-2.5 font-mono text-[12px] leading-[1.6] text-cyan-100"
+            className="nova-code overflow-x-auto px-3 py-2.5 font-mono text-[12px] leading-[1.6] text-violet-300"
           >
             <code>{code.join("\n")}</code>
           </pre>
@@ -107,7 +107,7 @@ export default function NovaMarkdown({ text }: { text: string }) {
         <ul key={key} className="space-y-1.5">
           {items.map((item, n) => (
             <li key={n} className="relative pl-4">
-              <span aria-hidden="true" className="absolute left-0.5 top-[0.62em] h-1 w-1 rounded-full bg-cyan-400" />
+              <span aria-hidden="true" className="absolute left-0.5 top-[0.62em] h-1 w-1 rounded-full bg-violet-400" />
               {renderInline(item)}
             </li>
           ))}
@@ -126,7 +126,7 @@ export default function NovaMarkdown({ text }: { text: string }) {
         <ol key={key} className="space-y-1.5">
           {items.map((item, n) => (
             <li key={n} value={Number(item.n)} className="relative pl-6">
-              <span className="absolute left-0 tabular-nums text-cyan-300/80">
+              <span className="absolute left-0 tabular-nums text-violet-300">
                 {item.n}.
               </span>
               {renderInline(item.body)}

@@ -42,10 +42,10 @@ export default function TransitionOverlay({
           <button
             type="button"
             onClick={onSkip}
-            className="px-4 py-2 rounded-full border border-purple-500/40 hover:border-[#e2b065]/80 bg-[#0c0817]/80 hover:bg-[#150d28]/90 text-purple-200 hover:text-white font-mono text-[11px] tracking-widest uppercase transition-all backdrop-blur-md shadow-[0_0_20px_rgba(168,85,247,0.2)] active:scale-95 cursor-pointer flex items-center gap-2"
+            className="px-4 py-2 rounded-full border border-line-strong hover:border-[#e2b065]/80 bg-surface/80 hover:bg-raised/90 text-body hover:text-white text-sm transition-all backdrop-blur-md active:scale-95 cursor-pointer flex items-center gap-2"
           >
-            <span>SKIP INTRO</span>
-            <span className="text-[#e2b065] font-bold">⏭</span>
+            <span>Skip intro</span>
+            <span className="text-gold-300" aria-hidden="true">→</span>
           </button>
         </div>
       )}
@@ -60,10 +60,10 @@ export default function TransitionOverlay({
           }`}
         >
           {/* Soft violet/gold energy wave */}
-          <div className="absolute inset-0 bg-gradient-to-r from-purple-950/30 via-[#e2b065]/10 to-purple-950/30 mix-blend-screen" />
+          <div className="absolute inset-0 bg-gradient-to-r from-violet-950/30 via-[#e2b065]/10 to-violet-950/30 mix-blend-screen" />
           
           {/* Anamorphic horizontal optical streak */}
-          <div className="w-[100vw] h-[2px] bg-gradient-to-r from-transparent via-[#ffd9a0] to-transparent blur-[1px] opacity-75 shadow-[0_0_20px_#d39a48]" />
+          <div className="w-[100vw] h-[2px] bg-gradient-to-r from-transparent via-[#ffd9a0] to-transparent blur-[1px] opacity-75" />
         </div>
       )}
     </>

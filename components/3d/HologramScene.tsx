@@ -6,7 +6,7 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AdditiveBlending } from "three";
 import type { Group, Mesh, Points as ThreePoints, PointLight, ShaderMaterial } from "three";
 import type { IntroRefs } from "@/components/3d/IntroRefs";
@@ -17,8 +17,6 @@ import IntroTimeline from "@/components/3d/IntroTimeline";
 import ParticleField from "@/components/3d/ParticleField";
 import Projector from "@/components/3d/Projector";
 import { useQuality } from "@/components/3d/quality";
-import PortfolioPage from "@/components/ui/PortfolioPage";
-import TransitionOverlay from "@/components/ui/TransitionOverlay";
 
 function useIntroRefs(): IntroRefs {
   const projector = useRef<Group>(null);
@@ -506,122 +504,32 @@ function DebugOverlay({ refs }: { refs: IntroRefs }) {
   );
 }
 
-export default function HologramScene() {
-  const [sceneReady, setSceneReady] = useState(false);
-  const [introStage, setIntroStage] = useState<"intro" | "transitioning" | "completed">("intro");
-  const [isTransitioning, setIsTransitioning] = useState(false);
+type HologramSceneProps = {
+  ready: boolean;
+  onReady: () => void;
+  onComplete: () => void;
+};
+
+export default function HologramScene({ ready, onReady, onComplete }: HologramSceneProps) {
   const refs = useIntroRefs();
-
-  useEffect(() => {
-    if (introStage === "intro") {
-      document.body.style.overflow = "hidden";
-      window.scrollTo(0, 0);
-    } else {
-      document.body.style.overflow = "auto";
-    }
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, [introStage]);
-
-  const handleStartTransition = useCallback(() => {
-    if (introStage === "completed" || isTransitioning) return;
-    setIsTransitioning(true);
-    setIntroStage("transitioning");
-    setTimeout(() => {
-      setIntroStage("completed");
-      setIsTransitioning(false);
-    }, 500);
-  }, [introStage, isTransitioning]);
-
-  const handleReplay = useCallback(() => {
-    setIsTransitioning(true);
-    window.scrollTo({ top: 0, behavior: "instant" });
-    setTimeout(() => {
-      setIntroStage("intro");
-      setIsTransitioning(false);
-      if (refs.controls.current.seekTime) {
-        refs.controls.current.seekTime(0);
-      }
-    }, 450);
-  }, [refs]);
-
-  const [manualDebug, setManualDebug] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "d" || e.key === "D") {
-        setManualDebug((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  const urlDebug = typeof window !== "undefined" && Boolean(
-    new URLSearchParams(window.location.search).has("debug") ||
-    new URLSearchParams(window.location.search).has("t") ||
-    new URLSearchParams(window.location.search).has("rotationTest")
-  );
-
-  const debugActive = manualDebug || urlDebug;
+  // The timeline scrubber is a development tool: it needs ?debug, ?t or ?rotationTest in the address.
+  const [debugActive] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return ["debug", "t", "rotationTest"].some((name) => params.has(name));
+  });
 
   return (
     <>
-      {/* 3D WebGL Hologram Experience */}
-      {introStage !== "completed" && (
-        <div
-          className={`hologram-experience ${
-            introStage === "transitioning" ? "hologram-experience--fading" : ""
-          }`}
-          aria-label="Dhaneshwaran 3D Hologram Introduction"
-        >
-          <Canvas
-            camera={{ position: [0, HERO_CAMERA_Y, heroCameraZ(false)], fov: CAMERA_FOV, near: 0.05, far: 80 }}
-            dpr={[1, 1.5]}
-            flat
-            gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
-            onCreated={() => setSceneReady(true)}
-          >
-            <SceneContents refs={refs} ready={sceneReady} onComplete={handleStartTransition} />
-          </Canvas>
-
-          {debugActive && <DebugOverlay refs={refs} />}
-
-          {!sceneReady && (
-            <div className="intro-loading" role="status" aria-live="polite">
-              <span className="intro-loading__mark" aria-hidden="true" />
-              <span>INITIALIZING SYSTEM...</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Optical Chromatic Transition Overlay & Skip Intro */}
-      <TransitionOverlay
-        isTransitioning={isTransitioning}
-        onSkip={handleStartTransition}
-        showSkipButton={introStage === "intro" && sceneReady}
-      />
-
-      {/* Full Original Detailed Portfolio Page (Completely visually hidden during intro for a true-black opening, mounted for SEO & accessibility) */}
-      <div
-        className={
-          introStage === "intro"
-            ? "opacity-0 pointer-events-none select-none fixed inset-0 overflow-hidden z-0"
-            : introStage === "transitioning"
-            ? "opacity-80 pointer-events-none scale-100 blur-0 relative z-10 transition-all duration-700 ease-out"
-            : "opacity-100 pointer-events-auto relative z-10"
-        }
-        style={{
-          visibility: introStage === "intro" ? "hidden" : "visible",
-        }}
-        aria-hidden={introStage === "intro"}
+      <Canvas
+        camera={{ position: [0, HERO_CAMERA_Y, heroCameraZ(false)], fov: CAMERA_FOV, near: 0.05, far: 80 }}
+        dpr={[1, 1.5]}
+        flat
+        gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
+        onCreated={onReady}
       >
-        <PortfolioPage onReplayIntro={handleReplay} />
-      </div>
+        <SceneContents refs={refs} ready={ready} onComplete={onComplete} />
+      </Canvas>
+      {debugActive && <DebugOverlay refs={refs} />}
     </>
   );
 }
-
-

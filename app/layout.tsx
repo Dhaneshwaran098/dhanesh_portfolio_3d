@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/data/site";
 import { GITHUB_URL } from "@/data/socialLinks";
 
 const geistSans = localFont({
@@ -21,16 +22,17 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#07050d",
+  themeColor: "#08070b",
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Dhaneshwaran — Full Stack Developer & Cybersecurity Student",
+    default: SITE_TITLE,
     template: "%s | Dhaneshwaran",
   },
-  description:
-    "Engineering portfolio of Dhaneshwaran — Computer Science and Cyber Security student at Rajalakshmi Engineering College. Full Stack Developer specializing in Python, Node.js, Next.js, and defensive web engineering.",
+  description: SITE_DESCRIPTION,
+  applicationName: "Dhaneshwaran Portfolio",
   keywords: [
     "Dhaneshwaran",
     "Full Stack Developer",
@@ -47,32 +49,32 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Dhaneshwaran", url: GITHUB_URL }],
   creator: "Dhaneshwaran",
-  metadataBase: new URL("https://dhanesh-portfolio.vercel.app"),
+  alternates: { canonical: "/" },
+  // The preview image comes from app/opengraph-image.jpg.
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://dhanesh-portfolio.vercel.app",
-    title: "Dhaneshwaran — Full Stack Developer & Cybersecurity Student",
-    description:
-      "Full Stack Developer and Cybersecurity student at Rajalakshmi Engineering College. Building digital experiences at the intersection of code, security and AI.",
-    siteName: "Dhaneshwaran Engineering Portfolio",
+    url: "/",
+    siteName: "Dhaneshwaran",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dhaneshwaran — Full Stack Developer & Cybersecurity Student",
-    description:
-      "Building digital experiences at the intersection of code, security and AI.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
   },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`h-full antialiased ${geistSans.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen bg-[#07050d] text-[#f5efff]">{children}</body>
+      <body className="min-h-screen bg-ink text-foreground">{children}</body>
     </html>
   );
 }

@@ -10,8 +10,8 @@ interface NovaVoiceStatusProps {
 }
 
 const STATUS = {
-  listening: { label: "Listening", color: "text-emerald-300", bars: "nova-bar--listening" },
-  processing: { label: "Working out what you said", color: "text-cyan-300", bars: "nova-bar--processing" },
+  listening: { label: "Listening", color: "text-gold-300", bars: "nova-bar--listening" },
+  processing: { label: "Working out what you said", color: "text-violet-300", bars: "nova-bar--processing" },
   speaking: { label: "Speaking", color: "text-violet-300", bars: "nova-bar--speaking" },
 };
 
@@ -30,7 +30,7 @@ export default function NovaVoiceStatus({ status, error, onStopListening, onStop
     <div
       role="status"
       data-voice-status={status ?? "error"}
-      className="animate-fadeIn flex min-h-11 items-center gap-3 border-t border-purple-500/20 bg-[#0c0817] px-4 text-[13px]"
+      className="animate-fadeIn flex min-h-11 items-center gap-3 border-t border-line bg-surface px-4 text-sm"
     >
       {status ? (
         <>
@@ -52,7 +52,7 @@ export default function NovaVoiceStatus({ status, error, onStopListening, onStop
         <button
           type="button"
           onClick={action.onClick}
-          className="ml-auto min-h-11 cursor-pointer px-3 font-medium text-purple-100 hover:text-white sm:min-h-9"
+          className="ml-auto min-h-11 cursor-pointer px-3 font-medium text-body hover:text-white sm:min-h-9"
         >
           {action.label}
         </button>

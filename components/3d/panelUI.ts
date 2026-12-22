@@ -15,15 +15,15 @@ const LEFT_X = 52;
 const LEFT_W = 200;
 const LEFT_H = 180;
 const LEFT_CARDS = [
-  { y: 64, title: "CORE ARCHITECTURE", icon: "code", lines: ["Full Stack Development", "Distributed Systems", "Database Design"] },
-  { y: 274, title: "CYBERSECURITY & AI", icon: "shield", lines: ["Zero-Trust Defense", "Network Security", "Neural Agent Systems"] },
+  { y: 64, title: "DEVELOPMENT", icon: "code", lines: ["Full Stack Development", "REST APIs", "Database Design"] },
+  { y: 274, title: "CYBERSECURITY & AI", icon: "shield", lines: ["Network Security", "Cryptography", "AI Integration"] },
 ] as const;
 
 const CENTER_X = 286;
 const STATS = [
-  { value: "01", a: "FULL STACK", b: "ENGINEERING" },
-  { value: "02", a: "ZERO-TRUST", b: "SECURITY" },
-  { value: "03", a: "NEURAL AI", b: "SYSTEMS" },
+  { value: "01", a: "FULL STACK", b: "DEVELOPMENT" },
+  { value: "02", a: "CYBER", b: "SECURITY" },
+  { value: "03", a: "3D WEB", b: "INTERFACES" },
 ];
 const STAT_Y = 416;
 const STAT_W = 188;
@@ -38,7 +38,7 @@ const LIST = { y: 302, h: 200 };
 export const GLOBE_GRID = { x: RIGHT_X + RIGHT_W / 2 - 6, y: MINI.y + 136 };
 /** The centre column: name, role, buttons and stats all share these two edges. */
 const CENTER_W = STAT_W * 3 + STAT_GAP * 2;
-const PROJECTS = ["Student Permission Portal", "Food Ordering Platform", "Rice Export System"];
+const PROJECTS = ["Student Permission Portal", "Food Ordering Website", "Rice Export Website"];
 
 const BTN_Y = 320;
 const BTN_H = 40;
@@ -249,7 +249,7 @@ function drawContent(ctx: Ctx, fonts: PanelFonts) {
   }
 
   // Centre hero block — DHANESHWARAN as primary centerpiece
-  text(ctx, "SYSTEM ARCHITECTURE // INITIALIZED", CENTER_X, 92, { font: `500 10px ${mono}`, fill: "rgba(195, 175, 240, 0.75)", spacing: 4 });
+  text(ctx, "DEVELOPER PORTFOLIO", CENTER_X, 92, { font: `500 10px ${mono}`, fill: "rgba(195, 175, 240, 0.75)", spacing: 4 });
 
   // The name is set to the exact width of the column, so it leads and everything below hangs from it.
   const nameSize = fitText(ctx, "DHANESHWARAN", 700, sans, CENTER_W);
@@ -288,10 +288,10 @@ function drawContent(ctx: Ctx, fonts: PanelFonts) {
   ctx.arc(RIGHT_X + 10, 38, 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-  text(ctx, "SYSTEM ONLINE", RIGHT_X + 22, 42, { font: `500 9.5px ${mono}`, fill: "rgba(200, 180, 245, 0.85)", spacing: 2 });
+  text(ctx, "PORTFOLIO", RIGHT_X + 22, 42, { font: `500 9.5px ${mono}`, fill: "rgba(200, 180, 245, 0.85)", spacing: 2 });
 
-  text(ctx, "SPATIAL CORE", RIGHT_X + 20, MINI.y + 32, { font: `600 11.5px ${sans}`, fill: "#e0d0ff", spacing: 1.5 });
-  text(ctx, "INTERACTIVE GLOBE", RIGHT_X + 20, MINI.y + 50, { font: `500 9px ${mono}`, fill: "rgba(175, 155, 225, 0.7)", spacing: 1 });
+  text(ctx, "3D & WEBGL", RIGHT_X + 20, MINI.y + 32, { font: `600 11.5px ${sans}`, fill: "#e0d0ff", spacing: 1.5 });
+  text(ctx, "BUILT WITH THREE.JS", RIGHT_X + 20, MINI.y + 50, { font: `500 9px ${mono}`, fill: "rgba(175, 155, 225, 0.7)", spacing: 1 });
 
   icon(ctx, "doc", RIGHT_X + 26, LIST.y + 34);
   text(ctx, "FEATURED WORK", RIGHT_X + 46, LIST.y + 38, { font: `600 11px ${sans}`, fill: "#e0d0ff", spacing: 1 });

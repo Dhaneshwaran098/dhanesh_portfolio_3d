@@ -23,7 +23,7 @@ interface NovaMessagesProps {
 }
 
 const BUBBLE_STYLES = {
-  default: "border-purple-400/20 bg-[#110b20] text-purple-50",
+  default: "border-line bg-[#110b20] text-body",
   notice: "border-amber-300/30 bg-[#17110f] text-amber-50",
   error: "border-rose-400/35 bg-[#1b0b16] text-rose-50",
 };
@@ -41,15 +41,15 @@ function ThinkingIndicator() {
   return (
     <div className="nova-message-in flex items-center gap-3" role="status">
       <NovaCore state="thinking" size="sm" />
-      <div className="flex h-10 items-center gap-3 rounded-2xl rounded-tl-md border border-purple-400/20 bg-[#110b20] px-4">
-        <span className="nova-thinking-text text-[13px] font-medium">
+      <div className="flex h-10 items-center gap-3 rounded-2xl rounded-tl-md border border-line bg-[#110b20] px-4">
+        <span className="nova-thinking-text text-sm font-medium">
           {isSlow ? "Still working on it" : "Thinking"}
         </span>
         <span className="flex items-center gap-1" aria-hidden="true">
           {[0, 1, 2].map((n) => (
             <span
               key={n}
-              className="nova-thinking-dot h-1.5 w-1.5 rounded-full bg-cyan-300"
+              className="nova-thinking-dot h-1.5 w-1.5 rounded-full bg-violet-400"
               style={{ animationDelay: `${n * 160}ms` }}
             />
           ))}
@@ -158,7 +158,7 @@ export default function NovaMessages({ messages, isThinking, onNavigateAction, o
                     type="button"
                     onClick={() => onRetry(msg.id)}
                     disabled={isThinking}
-                    className="mt-3 min-h-9 cursor-pointer rounded-lg border border-rose-300/40 px-3 text-[13px] font-medium text-rose-100 transition-colors hover:bg-rose-400/15 disabled:opacity-50"
+                    className="mt-3 min-h-9 cursor-pointer rounded-lg border border-rose-300/40 px-3 text-sm font-medium text-rose-100 transition-colors hover:bg-rose-400/15 disabled:opacity-50"
                   >
                     Try again
                   </button>
@@ -168,19 +168,19 @@ export default function NovaMessages({ messages, isThinking, onNavigateAction, o
                   <button
                     type="button"
                     onClick={() => onNavigateAction(msg.actionTarget!)}
-                    className="group mt-3 flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-400/10 px-3 text-[13px] font-medium text-cyan-100 transition-colors hover:border-cyan-300/70 hover:bg-cyan-400/20"
+                    className="group mt-3 flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-violet-400/50 bg-violet-500/15 px-3 text-sm font-medium text-violet-300 transition-colors hover:border-violet-400/50 hover:bg-violet-500/15"
                   >
                     <span>{msg.actionLabel || "Go to section"}</span>
                     <span
                       aria-hidden="true"
-                      className="text-cyan-300 transition-transform duration-200 group-hover:translate-x-0.5"
+                      className="text-violet-300 transition-transform duration-200 group-hover:translate-x-0.5"
                     >
                       ▹
                     </span>
                   </button>
                 )}
               </div>
-              <span className="mt-1.5 px-1 text-[11px] text-purple-300/60">
+              <span className="mt-1.5 px-1 text-xs text-muted">
                 {isUser ? "You" : "NOVA"}
                 {msg.timestamp && ` · ${msg.timestamp}`}
               </span>
@@ -195,7 +195,7 @@ export default function NovaMessages({ messages, isThinking, onNavigateAction, o
         <button
           type="button"
           onClick={() => scrollerRef.current && scrollTo(scrollerRef.current.scrollHeight)}
-          className="animate-fadeIn absolute bottom-3 left-1/2 flex min-h-9 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-purple-400/40 bg-[#1a1030] px-4 text-[12px] font-medium text-purple-100 shadow-[0_6px_20px_rgba(0,0,0,0.6)] hover:border-cyan-300/60"
+          className="animate-fadeIn absolute bottom-3 left-1/2 flex min-h-9 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-[#1a1030] px-4 text-[12px] font-medium text-body shadow-[0_6px_20px_rgba(0,0,0,0.6)] hover:border-violet-400/50"
         >
           <span aria-hidden="true">↓</span> Latest
         </button>
