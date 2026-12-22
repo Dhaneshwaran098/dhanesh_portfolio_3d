@@ -316,6 +316,82 @@ canvas {
   animation: glowDrift 14s ease-in-out infinite;
 }
 
+/* NOVA assistant */
+@keyframes novaMessageIn {
+  from { opacity: 0; transform: translate3d(-6px, 12px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes novaMessageInUser {
+  from { opacity: 0; transform: translate3d(10px, 8px, 0) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes novaThinkingDot {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+@keyframes novaTextSheen {
+  from { background-position: 200% 0; }
+  to { background-position: 0% 0; }
+}
+
+@keyframes novaBar {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+.nova-message-in {
+  animation: novaMessageIn 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transform-origin: left bottom;
+}
+
+.nova-message-in--user {
+  animation-name: novaMessageInUser;
+  animation-duration: 260ms;
+  transform-origin: right bottom;
+}
+
+.nova-thinking-text {
+  color: transparent;
+  background: linear-gradient(100deg, #a78bfa 35%, #ecfeff 50%, #a78bfa 65%) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: novaTextSheen 2.2s linear infinite;
+}
+
+.nova-thinking-dot {
+  animation: novaThinkingDot 1.2s ease-in-out infinite;
+}
+
+.nova-bar {
+  transform: scaleY(0.4);
+  animation: novaBar 0.9s ease-in-out infinite;
+}
+
+.nova-bar--processing {
+  animation-duration: 0.5s;
+  opacity: 0.7;
+}
+
+.nova-bar--speaking {
+  animation-duration: 1.3s;
+}
+
+.nova-code {
+  scrollbar-width: thin;
+  scrollbar-color: #5b21b6 transparent;
+}
+
+.nova-chip-row {
+  scrollbar-width: none;
+}
+
+.nova-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes sweepLight {
   0% { transform: translateX(-100%) rotate(25deg); opacity: 0; }
   20% { opacity: 0.5; }

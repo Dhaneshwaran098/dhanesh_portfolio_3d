@@ -2,7 +2,7 @@
 
 import React from "react";
 
-export type NovaState = "idle" | "thinking" | "responding" | "listening" | "error";
+export type NovaState = "idle" | "thinking" | "responding" | "listening" | "speaking" | "error";
 
 interface NovaCoreProps {
   state?: NovaState;
@@ -17,26 +17,21 @@ export default function NovaCore({ state = "idle", size = "md", className = "" }
     lg: "w-20 h-20",
   };
 
-  const ringSpeed = {
-    idle: "animate-signalSpin duration-[32s]",
-    thinking: "animate-signalSpin duration-[6s]",
-    responding: "animate-signalSpin duration-[12s]",
-    listening: "animate-signalSpin duration-[10s]",
-    error: "animate-signalSpin duration-[40s]",
-  }[state];
-
-  const ringSpeedReverse = {
-    idle: "animate-signalSpinReverse duration-[24s]",
-    thinking: "animate-signalSpinReverse duration-[4s]",
-    responding: "animate-signalSpinReverse duration-[8s]",
-    listening: "animate-signalSpinReverse duration-[7s]",
-    error: "animate-signalSpinReverse duration-[30s]",
+  // Seconds per turn for the outer and inner rings
+  const [outerTurn, innerTurn] = {
+    idle: [32, 24],
+    thinking: [6, 4],
+    responding: [12, 8],
+    listening: [10, 7],
+    speaking: [12, 8],
+    error: [40, 30],
   }[state];
 
   const coreGlow = {
     idle: "from-cyan-400 via-violet-600 to-purple-950 shadow-[0_0_15px_rgba(168,85,247,0.4)]",
     thinking: "from-cyan-300 via-purple-500 to-fuchsia-950 shadow-[0_0_25px_rgba(34,211,238,0.7)] animate-pulse",
     responding: "from-cyan-400 via-violet-500 to-purple-900 shadow-[0_0_22px_rgba(192,132,252,0.6)] animate-signalOrbPulse",
+    speaking: "from-violet-300 via-violet-500 to-fuchsia-900 shadow-[0_0_24px_rgba(192,132,252,0.7)] animate-signalOrbPulse",
     listening: "from-emerald-400 via-cyan-500 to-purple-950 shadow-[0_0_25px_rgba(52,211,153,0.7)] animate-pulse",
     error: "from-rose-400 via-amber-600 to-purple-950 shadow-[0_0_20px_rgba(244,63,94,0.6)]",
   }[state];
@@ -53,7 +48,8 @@ export default function NovaCore({ state = "idle", size = "md", className = "" }
 
       {/* 2. Outer Orbital Ring with Dashed Accents */}
       <svg
-        className={`absolute inset-0 w-full h-full text-purple-400/50 transition-all duration-300 ${ringSpeed}`}
+        className="absolute inset-0 w-full h-full text-purple-400/50 transition-colors duration-300 animate-signalSpin"
+        style={{ animationDuration: `${outerTurn}s` }}
         viewBox="0 0 100 100"
       >
         <circle
@@ -73,7 +69,8 @@ export default function NovaCore({ state = "idle", size = "md", className = "" }
 
       {/* 3. Inner Counter-Rotating Ring */}
       <svg
-        className={`absolute inset-1 w-[calc(100%-8px)] h-[calc(100%-8px)] text-cyan-400/40 transition-all duration-300 ${ringSpeedReverse}`}
+        className="absolute inset-1 w-[calc(100%-8px)] h-[calc(100%-8px)] text-cyan-400/40 transition-colors duration-300 animate-signalSpinReverse"
+        style={{ animationDuration: `${innerTurn}s` }}
         viewBox="0 0 100 100"
       >
         <circle
@@ -102,8 +99,8 @@ export default function NovaCore({ state = "idle", size = "md", className = "" }
         <div className="w-[35%] h-[35%] rounded-full bg-white/90 shadow-[0_0_8px_#ffffff]" />
       </div>
 
-      {/* 6. Audio Waveform Activity (Listening/Responding State) */}
-      {(state === "responding" || state === "listening") && (
+      {/* 6. Audio Waveform Activity (Listening/Speaking State) */}
+      {(state === "speaking" || state === "listening") && (
         <div className="absolute -inset-1 rounded-full border border-cyan-400/40 animate-ping opacity-40 pointer-events-none" />
       )}
     </div>

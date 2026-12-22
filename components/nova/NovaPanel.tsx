@@ -1,10 +1,20 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import NovaCore, { NovaState } from "./NovaCore";
-import NovaMessages, { ChatMessage } from "./NovaMessages";
+import NovaCore, { type NovaState } from "./NovaCore";
+import NovaMessages, { type ChatMessage } from "./NovaMessages";
 import NovaQuickActions from "./NovaQuickActions";
 import NovaInput from "./NovaInput";
+import NovaVoiceStatus, { type VoiceStatus } from "./NovaVoiceStatus";
+
+const STATE_LABEL: Record<NovaState, string> = {
+  idle: "Ready",
+  thinking: "Thinking",
+  responding: "Replying",
+  listening: "Listening",
+  speaking: "Speaking",
+  error: "Error",
+};
 
 interface NovaPanelProps {
   isOpen: boolean;
@@ -13,10 +23,14 @@ interface NovaPanelProps {
   isThinking: boolean;
   novaState: NovaState;
   onSendMessage: (text: string) => void;
+  onRetry: (messageId: string) => void;
   onClearChat: () => void;
   onNavigateAction: (target: string) => void;
   isVoiceSupported: boolean;
   isListening: boolean;
+  voiceStatus: VoiceStatus;
+  voiceError: string | null;
+  onStopSpeaking: () => void;
   isSpeechEnabled: boolean;
   onToggleVoice: () => void;
   onToggleSpeech: () => void;
@@ -29,10 +43,14 @@ export default function NovaPanel({
   isThinking,
   novaState,
   onSendMessage,
+  onRetry,
   onClearChat,
   onNavigateAction,
   isVoiceSupported,
   isListening,
+  voiceStatus,
+  voiceError,
+  onStopSpeaking,
   isSpeechEnabled,
   onToggleVoice,
   onToggleSpeech,
@@ -77,7 +95,7 @@ export default function NovaPanel({
       ref={panelRef}
       data-lenis-prevent="true"
       onWheel={(e) => e.stopPropagation()}
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] w-[calc(100vw-32px)] sm:w-[440px] h-[82vh] max-h-[640px] flex flex-col rounded-2xl border border-purple-500/35 bg-[#0a0715]/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] overflow-hidden animate-modalEnter transition-all overscroll-contain"
+      className="fixed bottom-3 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 z-[9999] sm:w-[440px] h-[calc(100dvh-24px)] sm:h-[82dvh] max-h-[680px] flex flex-col rounded-2xl border border-purple-500/35 bg-[#0a0715]/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] overflow-hidden animate-modalEnter transition-all overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="NOVA Holographic AI Assistant"
@@ -100,12 +118,12 @@ export default function NovaPanel({
               <span className="text-sm font-extrabold tracking-wider text-white">
                 NOVA
               </span>
-              <span className="px-1.5 py-0.2 rounded bg-cyan-950/80 border border-cyan-400/40 text-cyan-300 text-[9px] font-bold">
-                {novaState.toUpperCase()}
+              <span className="px-1.5 rounded bg-cyan-950/80 border border-cyan-400/40 text-cyan-300 text-[11px] font-medium">
+                {STATE_LABEL[novaState]}
               </span>
             </div>
-            <div className="text-[10px] text-purple-300/70 tracking-widest">
-              HOLOGRAPHIC AI ASSISTANT
+            <div className="text-[11px] text-purple-300/70">
+              Portfolio assistant
             </div>
           </div>
         </div>
@@ -116,26 +134,34 @@ export default function NovaPanel({
           <button
             type="button"
             onClick={onToggleSpeech}
-            className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+            className={`flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
               isSpeechEnabled
                 ? "border-cyan-400/60 bg-cyan-950/50 text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.3)]"
                 : "border-purple-500/20 bg-purple-950/20 text-purple-400/60 hover:text-purple-200"
             }`}
             title={isSpeechEnabled ? "Voice Output Active (Click to Mute)" : "Voice Output Muted (Click to Enable)"}
+            aria-pressed={isSpeechEnabled}
             aria-label={isSpeechEnabled ? "Mute voice output" : "Enable voice output"}
           >
-            {isSpeechEnabled ? "🔊" : "🔇"}
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d={`M11 5L6 9H3v6h3l5 4V5z ${isSpeechEnabled ? "M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" : "M16 9.5l5 5M21 9.5l-5 5"}`}
+              />
+            </svg>
           </button>
 
           {/* Clear Chat History */}
           <button
             type="button"
             onClick={onClearChat}
-            className="p-1.5 rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-purple-400/50 text-purple-400 hover:text-purple-200 transition-colors cursor-pointer"
+            className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-purple-400/50 text-purple-400 hover:text-purple-200 transition-colors cursor-pointer"
             title="Reset conversation"
             aria-label="Reset conversation"
           >
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
           </button>
@@ -144,11 +170,11 @@ export default function NovaPanel({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-rose-400/60 hover:bg-rose-950/30 text-purple-400 hover:text-rose-300 transition-colors cursor-pointer"
+            className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-rose-400/60 hover:bg-rose-950/30 text-purple-400 hover:text-rose-300 transition-colors cursor-pointer"
             title="Close NOVA"
             aria-label="Close NOVA"
           >
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -160,18 +186,27 @@ export default function NovaPanel({
         messages={messages}
         isThinking={isThinking}
         onNavigateAction={onNavigateAction}
+        onRetry={onRetry}
       />
 
-      {/* 3. Quick Action Chips (Shown when few messages or upon request) */}
+      {/* 3. Quick Action Chips (one scrolling row once a conversation has started) */}
       <div className="px-3 border-t border-purple-900/30 bg-[#0c0817]/80">
-        <NovaQuickActions onSelectPrompt={onSendMessage} disabled={isThinking} />
+        <NovaQuickActions onSelectPrompt={onSendMessage} disabled={isThinking} compact={messages.length > 1} />
       </div>
+
+      <NovaVoiceStatus
+        status={voiceStatus}
+        error={voiceError}
+        onStopListening={onToggleVoice}
+        onStopSpeaking={onStopSpeaking}
+      />
 
       {/* 4. Terminal Input Bar */}
       <NovaInput
         onSendMessage={onSendMessage}
         disabled={isThinking}
         isListening={isListening}
+        isTranscribing={voiceStatus === "processing"}
         isVoiceSupported={isVoiceSupported}
         onToggleVoice={onToggleVoice}
       />

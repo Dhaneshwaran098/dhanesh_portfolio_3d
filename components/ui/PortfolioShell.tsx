@@ -4,6 +4,7 @@ import Lenis from "lenis";
 import { useEffect } from "react";
 import AmbientBackground from "@/components/ui/AmbientBackground";
 import Navbar from "@/components/ui/Navbar";
+import { GITHUB_URL, LINKEDIN_URL } from "@/data/socialLinks";
 
 type PortfolioShellProps = {
   children?: React.ReactNode;
@@ -86,12 +87,18 @@ export default function PortfolioShell({ children, onReplayIntro }: PortfolioShe
 
           <div className="flex items-center gap-6 text-[11px]">
             <span>&copy; {new Date().getFullYear()}</span>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="hover:text-violet-300 transition-colors">
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="hover:text-violet-300 transition-colors">
               GitHub
             </a>
-            <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="hover:text-violet-300 transition-colors">
-              LinkedIn
-            </a>
+            {LINKEDIN_URL ? (
+              <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="hover:text-violet-300 transition-colors">
+                LinkedIn
+              </a>
+            ) : (
+              <span className="opacity-60" title="LinkedIn profile not added yet">
+                LinkedIn (not added yet)
+              </span>
+            )}
           </div>
         </div>
       </footer>

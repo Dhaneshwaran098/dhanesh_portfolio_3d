@@ -1,74 +1,56 @@
-export interface NovaKnowledgeProfile {
-  name: string;
-  role: string;
-  institution: string;
-  degree: string;
-  specialization: string;
-  expectedGraduation: string;
-  location: string;
-  email: string;
-  github: string;
-  linkedin: string;
-  status: string;
-  bio: string;
-  mission: string;
-}
+import { PROJECTS_DATA, type Project } from "@/data/projects";
+import { GITHUB_URL, LINKEDIN_URL } from "@/data/socialLinks";
 
-export const NOVA_PROFILE: NovaKnowledgeProfile = {
+/**
+ * NOVA's facts about Dhaneshwaran. Everything here must match what the
+ * portfolio pages show; projects come straight from data/projects.ts.
+ */
+export const NOVA_PROFILE = {
   name: "Dhaneshwaran",
   role: "Full Stack Developer",
   institution: "Rajalakshmi Engineering College",
-  degree: "B.E. / B.Tech in Computer Science and Engineering",
+  degree: "B.E. in Computer Science and Engineering",
   specialization: "Cyber Security",
   expectedGraduation: "2028",
+  academicRecord: "2nd year completed, 7.9 CGPA",
+  // Same fact worded for Gemini, which misread the short form as "in his second year"
+  academicProgress: "first two years of a four-year degree completed, 7.9 CGPA",
   location: "Chennai, India",
   email: "dhanesh.dev.tech@gmail.com",
-  github: "https://github.com",
-  linkedin: "https://linkedin.com",
-  status: "Open for Full Stack Developer roles, software internships, and technical collaborations",
-  bio: "Full Stack Developer and Computer Science undergraduate specializing in Cyber Security at Rajalakshmi Engineering College. Experienced in building responsive web applications, backend REST APIs, relational database architectures, and secure institutional portals.",
-  mission: "Building digital experiences at the intersection of modern code, defensive cybersecurity principles, and intuitive visual interfaces.",
+  status: "Open to Full Stack and Software Developer roles, internships and technical collaborations",
+  leetcode: "24+ LeetCode problems solved",
 };
 
 export const NOVA_SKILLS = {
-  programming: ["Python", "C", "JavaScript"],
-  frontend: ["HTML5", "CSS3", "JavaScript", "Responsive Web Design"],
-  backend: ["Node.js", "Express.js", "Flask"],
-  databases: ["MySQL", "PostgreSQL", "SQLite"],
-  coreCS: ["Data Structures & Algorithms (24+ LeetCode problems solved)", "Object-Oriented Programming (OOP)", "Operating Systems", "Database Management Systems (DBMS)"],
-  cybersecurity: [
-    "Network Security & Traffic Analysis (Wireshark, OSI layer inspection)",
-    "Cryptographic Principles & PKI (AES, RSA, Hashing, Digital Signatures, TLS)",
-    "Defensive Computing & Threat Mitigation (Input Sanitization, Least Privilege, Zero Trust)",
-    "Web Application Security (OWASP Top 10, SQLi, XSS, CSRF Prevention)"
-  ],
-  tools: ["Git", "GitHub", "Linux / Unix CLI", "VS Code"],
-  concepts: ["RESTful API Architecture", "Component-Based UI", "State Management", "TailwindCSS"],
+  Programming: ["Python", "C", "JavaScript"],
+  Frontend: ["HTML5", "CSS3", "JavaScript", "TailwindCSS"],
+  Backend: ["Node.js", "Express.js", "Flask", "REST APIs"],
+  Databases: ["MySQL", "PostgreSQL", "SQLite"],
+  "3D and interactive": ["Three.js", "React Three Fiber", "GSAP", "GLSL shaders (exploring)"],
+  "Core CS": ["Data Structures & Algorithms", "DBMS", "Operating Systems", "Computer Networks", "OOP"],
+  Cybersecurity: ["Network Security", "Cryptography", "Digital Forensics", "Security Frameworks & Defense"],
+  Tools: ["Git", "GitHub", "VS Code"],
+  "AI tools": ["ChatGPT", "Gemini", "Cursor AI", "Claude"],
 };
 
-export const NOVA_EXPERIENCE = [
-  {
-    role: "Software Developer Intern",
-    company: "Altruisty Innovation",
-    focus: "Full-Stack Development & Institutional Utility Engineering",
-    highlights: [
-      "Engineered a centralized Student Permission Portal streamlining institutional approval workflows.",
-      "Implemented role-based access control (RBAC) and structured form validation.",
-      "Integrated SQLite database persistence for student records and audit trails.",
-      "Built responsive, accessible user interfaces tested across device viewports."
-    ]
-  },
-  {
-    role: "B.E. Computer Science & Engineering (Cyber Security)",
-    company: "Rajalakshmi Engineering College",
-    focus: "Undergraduate Degree Program (2024–2028)",
-    highlights: [
-      "Specializing in Cyber Security fundamentals, network defensive architectures, and cryptography.",
-      "Studying core computer science: DSA, Operating Systems, Database Management, and Computer Networks.",
-      "Active problem solving with 24+ algorithmic challenges solved on LeetCode."
-    ]
-  }
+export const NOVA_SECURITY_DOMAINS = [
+  { title: "Network Security", topics: "protocol analysis, attack surface reduction, firewalls and Zero Trust concepts" },
+  { title: "Cryptography", topics: "symmetric encryption, hashing, digital signatures, TLS/SSL and PKI" },
+  { title: "Digital Forensics", topics: "evidence handling, chain of custody and log triage concepts" },
+  { title: "Security Frameworks & Defense", topics: "OWASP Top 10, MITRE ATT&CK concepts and threat modeling" },
 ];
+
+export const NOVA_INTERNSHIP = {
+  role: "Full Stack Developer Intern",
+  company: "Altruisty Innovation Pvt Ltd",
+  period: "December 2025 to January 2026",
+  highlights: [
+    "Built a student portal as part of full-stack web development work",
+    "Developed responsive frontend interfaces and integrated backend routes",
+    "Assisted with database management, form validation and workflow testing",
+  ],
+  technologies: ["JavaScript", "HTML5", "CSS3", "Node.js", "Express.js", "MySQL", "Git"],
+};
 
 export const NOVA_SUGGESTIONS = [
   "👤 Who is Dhaneshwaran?",
@@ -85,265 +67,471 @@ export interface NovaQueryResult {
   navigateTo?: string;
   actionLabel?: string;
   actionTarget?: string;
+  /** false when no topic matched and the reply is only the general help text */
+  matched?: boolean;
 }
+
+const NAVIGATION_RESULTS = {
+  projects: {
+    reply: "Opening **Projects**. There are four to look through.",
+    navigateTo: "projects",
+    actionLabel: "Scroll to Projects",
+    actionTarget: "projects"
+  },
+  skills: {
+    reply: "Here are his **Skills**, grouped by area.",
+    navigateTo: "skills",
+    actionLabel: "Scroll to Skills",
+    actionTarget: "skills"
+  },
+  experience: {
+    reply: "Here's his **Experience**: the Altruisty internship and his degree.",
+    navigateTo: "experience",
+    actionLabel: "Scroll to Experience",
+    actionTarget: "experience"
+  },
+  cybersecurity: {
+    reply: "Opening **Cybersecurity**, his degree specialization.",
+    navigateTo: "cybersecurity",
+    actionLabel: "Scroll to Cybersecurity",
+    actionTarget: "cybersecurity"
+  },
+  contact: {
+    reply: "Here's the **Contact** section. Email is the quickest way to reach him.",
+    navigateTo: "contact",
+    actionLabel: "Scroll to Contact",
+    actionTarget: "contact"
+  },
+  about: {
+    reply: "Here's a little **About** Dhaneshwaran.",
+    navigateTo: "about",
+    actionLabel: "Scroll to About",
+    actionTarget: "about"
+  }
+} satisfies Record<string, NovaQueryResult>;
+
+type NovaSection = keyof typeof NAVIGATION_RESULTS;
+
+const SECTION_PATTERNS: [NovaSection, string][] = [
+  ["cybersecurity", "(?:cyber ?security|cyber|network security|security)"],
+  ["projects", "projects?"],
+  ["skills", "skills?"],
+  ["experience", "(?:work )?experience"],
+  ["contact", "contacts?"],
+  ["about", "about(?: (?:me|you|him|dhaneshwaran))?"],
+];
+
+// Polite lead-ins that can come before a command
+const LEAD_IN =
+  "(?:(?:hey|hi|hello|ok|okay|nova|please|now|just|can you|could you|would you|will you|i want to|i would like to|i'd like to|let's|lets|let us|how do i|how can i) )*";
+const DETERMINER = "(?:(?:the|your|his|my|dhaneshwaran's) )?";
+// Words that may follow the section name and still describe the section
+const SECTION_NOUN =
+  "(?: (?:section|page|area|part|tab|panel|timeline|matrix|terminal|form|details|info|information|projects?|skills?|work))*";
+const SIGN_OFF = "(?: (?:please|now|for me|thanks|thank you))*";
+
+// "go to projects", "take me back to the skills section"
+const MOVE_VERB =
+  "(?:(?:go|get|jump|scroll|head|move|switch|skip|return)(?: me)?(?: back)?(?: down| up| over)? to|(?:take|bring|send) me(?: back)? to|navigate(?: me)?(?: back)?(?: to)?)";
+// "open contact", "show cybersecurity projects"
+const OPEN_VERB = "(?:open(?: up)?|show|view|display)";
+
+const NAVIGATION_PATTERNS = SECTION_PATTERNS.map(([section, name]) => {
+  const target = `${DETERMINER}${name}${SECTION_NOUN}`;
+  return {
+    section,
+    pattern: new RegExp(
+      `^${LEAD_IN}(?:` +
+        // A move command may carry a reason: "go to contact so I can email him"
+        `${MOVE_VERB} ${target}${SIGN_OFF}(?: (?:so|because|where|to|for) .*)?|` +
+        `${OPEN_VERB} ${target}${SIGN_OFF}|` +
+        // "show me your projects" is a question; "show me the projects section" is a command
+        `show me ${DETERMINER}${name}(?: \\w+)? (?:section|page)${SIGN_OFF}` +
+        `)$`
+    ),
+    // "projects section", accepted only as the whole message
+    nameOnly: new RegExp(`^${LEAD_IN}${DETERMINER}${name} (?:section|page)${SIGN_OFF}$`),
+  };
+});
+
+/**
+ * Returns the section the visitor explicitly asked to be taken to, if any.
+ * The command has to be a whole clause ("open cybersecurity"), so questions
+ * that only mention a section ("What is network security?") return undefined.
+ */
+function detectNavigation(query: string): NovaSection | undefined {
+  const clauses = query
+    .toLowerCase()
+    .replace(/\u2019/g, "'")
+    .split(/[,.;:!?\n]+|\b(?:and then|and|then)\b/)
+    .map((clause) => clause.replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+  // "Do not, under any circumstances, go to projects"
+  if (clauses.some((clause) => /^(?:please )?(?:do not|don't|dont|never)$/.test(clause))) return undefined;
+
+  if (clauses.length === 1) {
+    const named = NAVIGATION_PATTERNS.find(({ nameOnly }) => nameOnly.test(clauses[0]));
+    if (named) return named.section;
+  }
+  for (const clause of clauses) {
+    const match = NAVIGATION_PATTERNS.find(({ pattern }) => pattern.test(clause));
+    if (match) return match.section;
+  }
+  return undefined;
+}
+
+export interface NovaHistoryItem {
+  role: "user" | "nova";
+  text: string;
+}
+
+// ---------------------------------------------------------------------------
+// Local answers (used when Gemini is not configured or fails)
+// ---------------------------------------------------------------------------
+
+type Topic = { kind: "project"; project: Project } | { kind: "projects" | "internship" | "security" | "skills" };
+
+const bullets = (items: string[]) => items.map((item) => `• ${item}`).join("\n");
+const listOf = (items: string[]) => new Intl.ListFormat("en").format(items);
+const TO_PROJECTS = { actionLabel: "View Projects", actionTarget: "projects" };
+
+const [PERMISSION_PORTAL, FOOD_ORDERING, RICE_EXPORT, HOLOGRAPHIC_PORTFOLIO] = PROJECTS_DATA;
+
+function projectNamedIn(text: string): Project | undefined {
+  if (/\b(?:food|restaurant|ordering)\b/.test(text)) return FOOD_ORDERING;
+  if (/\b(?:rice|export)\b/.test(text)) return RICE_EXPORT;
+  if (/\b(?:permission|gate ?pass(?:es)?|portal)\b/.test(text)) return PERMISSION_PORTAL;
+  if (/\b(?:hologra\w*|3d|intro|portfolio)\b/.test(text) && !/\bprojects\b/.test(text)) return HOLOGRAPHIC_PORTFOLIO;
+  return undefined;
+}
+
+const ORDINALS: [RegExp, number][] = [
+  [/\b(?:first|1st)\b|\bproject (?:1|one)\b/, 0],
+  [/\b(?:second|2nd)\b|\bproject (?:2|two)\b/, 1],
+  [/\b(?:third|3rd)\b|\bproject (?:3|three)\b/, 2],
+  [/\b(?:fourth|4th|last)\b|\bproject (?:4|four)\b/, 3],
+];
+
+/** "the second project", "project 3", or "the second one" after projects came up */
+function projectByPosition(q: string, topic?: Topic): Project | undefined {
+  const aboutProjects =
+    /\bproject\b/.test(q) || (/\bone\b/.test(q) && (topic?.kind === "projects" || topic?.kind === "project"));
+  if (!aboutProjects) return undefined;
+  const position = ORDINALS.find(([pattern]) => pattern.test(q))?.[1];
+  return position === undefined ? undefined : PROJECTS_DATA[position];
+}
+
+/** What the conversation was last about, so "it" and "those technologies" can be resolved */
+function findTopic(history: NovaHistoryItem[]): Topic | undefined {
+  for (const { text } of [...history].reverse()) {
+    const mentioned = PROJECTS_DATA.filter((project) => text.includes(project.title));
+    if (mentioned.length > 1) return { kind: "projects" };
+    if (mentioned.length === 1) return { kind: "project", project: mentioned[0] };
+
+    const lower = text.toLowerCase();
+    if (/\b(?:altruisty|intern(?:ship)?)\b/.test(lower)) return { kind: "internship" };
+    const project = projectNamedIn(lower);
+    if (project) return { kind: "project", project };
+    if (/\bprojects\b/.test(lower)) return { kind: "projects" };
+    if (/\b(?:cyber ?\w*|security|cryptography)\b/.test(lower)) return { kind: "security" };
+    if (/\bskills?\b/.test(lower)) return { kind: "skills" };
+  }
+  return undefined;
+}
+
+const ASKS_TECH = /\b(?:tech\w*|stack|built with|made with|uses?|used|using|languages?|databases?|frameworks?|tools?)\b/;
+const ASKS_MORE = /\b(?:more|details?|deeper|elaborate|explain|features?|how)\b/;
+const ASKS_LINK = /\b(?:links?|repo(?:sitory)?|source code|github|live|demo|url)\b/;
+
+function describeProject(project: Project, q: string): NovaQueryResult {
+  const name = `**${project.title}**`;
+
+  if (ASKS_LINK.test(q)) {
+    if (project === HOLOGRAPHIC_PORTFOLIO) {
+      return { reply: "You're looking at it. This site is the live version.", ...TO_PROJECTS };
+    }
+    const links = [project.githubUrl, project.liveUrl].filter(Boolean);
+    return {
+      reply: links.length
+        ? `Here you go: ${links.join(" and ")}`
+        : `The portfolio doesn't include a public link or repository for the ${name} yet. You can ask him for one by email at \`${NOVA_PROFILE.email}\`.`,
+      ...TO_PROJECTS,
+    };
+  }
+  if (ASKS_TECH.test(q)) {
+    return { reply: `The ${name} uses ${project.technologies.join(", ")}.`, ...TO_PROJECTS };
+  }
+  if (ASKS_MORE.test(q)) {
+    return { reply: `Here's a closer look at the ${name}:\n\n${bullets(project.features)}`, ...TO_PROJECTS };
+  }
+  return {
+    reply: `**${project.title}**\n\n${project.shortDescription}\n\nBuilt with ${project.technologies.join(", ")}.`,
+    ...TO_PROJECTS,
+  };
+}
+
+function describeProjects(q: string): NovaQueryResult {
+  if (ASKS_TECH.test(q)) {
+    return {
+      reply: `Here's what each project uses:\n\n${bullets(
+        PROJECTS_DATA.map((p) => `**${p.title}:** ${p.technologies.join(", ")}`)
+      )}`,
+      ...TO_PROJECTS,
+    };
+  }
+  return {
+    reply: `Dhaneshwaran's portfolio has **${PROJECTS_DATA.length} projects**:\n\n${PROJECTS_DATA.map(
+      (p, i) => `${i + 1}. **${p.title}** (${p.technologies.slice(0, 3).join(", ")})`
+    ).join("\n")}\n\nWhich one would you like to hear about?`,
+    ...TO_PROJECTS,
+  };
+}
+
+function describeInternship(q: string): NovaQueryResult {
+  const { role, company, period, highlights, technologies } = NOVA_INTERNSHIP;
+  const action = { actionLabel: "View Experience", actionTarget: "experience" };
+  if (ASKS_TECH.test(q)) {
+    return { reply: `For that internship, the portfolio lists ${technologies.join(", ")}.`, ...action };
+  }
+  return {
+    reply: `Dhaneshwaran was a **${role}** at **${company}** from ${period}.\n\n${bullets(highlights)}`,
+    ...action,
+  };
+}
+
+function describeSecurity(q: string): NovaQueryResult {
+  if (/\b(?:projects?|built|build|made)\b/.test(q)) {
+    return {
+      reply: `None of the ${PROJECTS_DATA.length} projects is a dedicated security tool. The closest is the **${PERMISSION_PORTAL.title}**, which has role-based requests, multi-tier approvals and structured form validation.\n\nHis security background itself is academic, through his Cyber Security specialization.`,
+      ...TO_PROJECTS,
+    };
+  }
+  return {
+    reply: `Cyber Security is Dhaneshwaran's degree specialization. It covers four areas:\n\n${bullets(
+      NOVA_SECURITY_DOMAINS.map((d) => `**${d.title}:** ${d.topics}`)
+    )}`,
+    actionLabel: "View Cybersecurity",
+    actionTarget: "cybersecurity",
+  };
+}
+
+function describeSkills(): NovaQueryResult {
+  return {
+    reply: `Here's Dhaneshwaran's toolkit:\n\n${bullets(
+      Object.entries(NOVA_SKILLS).map(([group, items]) => `**${group}:** ${items.join(", ")}`)
+    )}`,
+    actionLabel: "View Skills",
+    actionTarget: "skills",
+  };
+}
+
+const ALL_SKILLS = [
+  ...new Set([...Object.values(NOVA_SKILLS).flat(), ...PROJECTS_DATA.flatMap((p) => p.technologies)]),
+];
+
+/** "Does he know Python?" answered only from what is listed; anything else is not confirmed */
+function answerSkillCheck(q: string, original: string): NovaQueryResult | undefined {
+  const asked = q.match(
+    /\b(?:he|you|dhanesh\w*) (?:also )?(?:know|knows|use|uses|familiar with|good at|worked? with|have experience (?:with|in|of)|has experience (?:with|in|of)) (.+?)[?.! ]*$/
+  )?.[1];
+  // "what did he use for that" is a follow-up, not a skill name
+  if (!asked || /\b(?:it|that|this|those|these|them|for|in|there)\b/.test(asked)) return undefined;
+
+  const action = { actionLabel: "View Skills", actionTarget: "skills" };
+  const found = ALL_SKILLS.filter((skill) => {
+    const name = skill.toLowerCase().replace(/ \(.*\)$/, "").replace(/(?<=html|css)\d$/, "");
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\.js$/, "(?:\\.?js)?");
+    return new RegExp(`(?<![\\w+#.])${escaped}\\d?(?![\\w+#])`).test(asked);
+  });
+  if (!found.length) {
+    const start = original.toLowerCase().indexOf(asked);
+    const asTyped = start >= 0 ? original.slice(start, start + asked.length) : asked;
+    return { reply: `His portfolio doesn't mention ${asTyped}, so I can't confirm that.`, ...action };
+  }
+  const usedIn = PROJECTS_DATA.filter((p) => p.technologies.some((t) => found.includes(t)));
+  return {
+    reply:
+      `Yes, ${listOf(found.map((s) => `**${s}**`))} ${found.length > 1 ? "are" : "is"} in his portfolio.` +
+      (usedIn.length ? ` Used in: ${listOf(usedIn.map((p) => p.title))}.` : ""),
+    ...action,
+  };
+}
+
+/** Topics that can be recognised from the question alone */
+function answerFromKeywords(q: string, original: string): NovaQueryResult | undefined {
+  if (/^(?:hi|hello|hey|good (?:morning|afternoon|evening))(?: there| nova)?[!. ]*$/.test(q)) {
+    return { reply: "Hi! What would you like to know about Dhaneshwaran?" };
+  }
+  if (/^(?:thanks?|thank you|great|cool|nice|ok|okay)\b[\w ]{0,16}[!. ]*$/.test(q)) {
+    return { reply: "Happy to help. Anything else you'd like to know?" };
+  }
+  if (/\b(?:do you|can you) remember\b|\b(?:last time|yesterday|earlier (?:visit|session))\b/.test(q)) {
+    return { reply: "No, I can only see this chat. Nothing is kept once you reload or leave the page." };
+  }
+  if (/\b(?:who are you|(?:what|who) is nova|what can you do)\b/.test(q)) {
+    return {
+      reply: "I'm **NOVA**, the assistant for Dhaneshwaran's portfolio. Ask me about his projects, skills, internship or cybersecurity studies, or tell me which section to open.",
+    };
+  }
+  if (/\b(?:who is (?:dhanesh\w*|he)|introduce|bio|about (?:him|you|dhanesh\w*))\b/.test(q) || q === "about") {
+    return {
+      reply: `**${NOVA_PROFILE.name}** is a ${NOVA_PROFILE.role} and Computer Science student at **${NOVA_PROFILE.institution}**, specializing in ${NOVA_PROFILE.specialization} and graduating in ${NOVA_PROFILE.expectedGraduation}.\n\nHe builds full-stack web apps, interned at Altruisty Innovation, and is open to developer roles and internships.`,
+      actionLabel: "View About",
+      actionTarget: "about",
+    };
+  }
+  if (/\bwhy (?:should|would) (?:i|we|anyone) hire\b/.test(q)) {
+    return {
+      reply: `Going by his portfolio: he has built web projects for clients, completed a full-stack internship at Altruisty Innovation, and brings a ${NOVA_PROFILE.specialization} specialization to the way he builds. The projects are the best evidence, so I'd start there.`,
+      ...TO_PROJECTS,
+    };
+  }
+  if (/\bwhere (?:does (?:he|dhanesh\w*) (?:live|stay|come from)|is (?:he|dhanesh\w*)(?! study))\b|\b(?:location|based in)\b/.test(q)) {
+    return { reply: `He's based in ${NOVA_PROFILE.location}.` };
+  }
+  if (/\b(?:awards?|achievements?|hackathons?|certificat\w*|certified)\b/.test(q)) {
+    return {
+      reply: `His portfolio doesn't list any awards or certifications. What it does show is a 7.9 CGPA and ${NOVA_PROFILE.leetcode}.`,
+    };
+  }
+  if (!projectNamedIn(q) && /\b(?:education|college|university|degree|stud(?:y|ies|ying)|student|graduat\w*|c?gpa|grades?|marks)\b/.test(q)) {
+    return {
+      reply: `He's studying for a **${NOVA_PROFILE.degree}** with a ${NOVA_PROFILE.specialization} specialization at **${NOVA_PROFILE.institution}**, Chennai. So far: ${NOVA_PROFILE.academicRecord}. He expects to graduate in ${NOVA_PROFILE.expectedGraduation}.`,
+      actionLabel: "View Experience",
+      actionTarget: "experience",
+    };
+  }
+  if (/\b(?:altruisty|intern(?:ship|ed)?)\b/.test(q)) return describeInternship(q);
+
+  const project = projectNamedIn(q);
+  if (project) return describeProject(project, q);
+
+  if (/\b(?:cyber\w*|security|crypto\w*|owasp|defensive|networks?|networking|forensics?)\b/.test(q)) {
+    return describeSecurity(q);
+  }
+
+  const skillCheck = answerSkillCheck(q, original);
+  if (skillCheck) return skillCheck;
+
+  if (/\b(?:projects?|built|what did you make)\b/.test(q)) return describeProjects(q);
+  if (/\b(?:github|linkedin)\b/.test(q)) {
+    if (q.includes("github") && q.includes("linkedin")) {
+      return {
+        reply: `**GitHub:** [${GITHUB_URL.replace("https://", "")}](${GITHUB_URL})\n\n**LinkedIn:** ${LINKEDIN_URL ?? "not listed yet"}\n\nYou can also email him at \`${NOVA_PROFILE.email}\`.`,
+        actionLabel: "Go to Contact",
+        actionTarget: "contact",
+      };
+    }
+    const url = q.includes("linkedin") ? LINKEDIN_URL : GITHUB_URL;
+    const site = q.includes("linkedin") ? "LinkedIn" : "GitHub";
+    return {
+      reply: url
+        ? `You can find him on ${site} at [${url.replace("https://", "")}](${url}).`
+        : `His portfolio doesn't list a ${site} profile yet. The best way to reach him is \`${NOVA_PROFILE.email}\`.`,
+      actionLabel: "Go to Contact",
+      actionTarget: "contact",
+    };
+  }
+  if (/\b(?:contact|e-?mail|hire|hiring|reach|get in touch|message|available|availability)\b/.test(q)) {
+    return {
+      reply: `Email is the most direct way: \`${NOVA_PROFILE.email}\`\n\nHe's open to Full Stack and Software Developer roles, internships and collaborations.`,
+      actionLabel: "Go to Contact",
+      actionTarget: "contact",
+    };
+  }
+  if (/\b(?:age|how old|birthday|born|phone|mobile number|whatsapp|address|salary|hobb(?:y|ies)|family|parents|girlfriend|boyfriend|married|religion|school)\b/.test(q)) {
+    return {
+      reply: `That isn't something his portfolio shares, so I can't say. For anything personal, it's best to ask him directly at \`${NOVA_PROFILE.email}\`.`,
+    };
+  }
+  if (/\b(?:experience|jobs?|worked|work)\b/.test(q)) return describeInternship(q);
+  if (/\b(?:skills?|tech\w*|stack|languages?|python|javascript|node|databases?|sql)\b/.test(q)) return describeSkills();
+  return undefined;
+}
+
+const REFERS_BACK =
+  /\b(?:live demo|demo|repo(?:sitory)?|source code)\b|\b(?:it|its|that|this|those|these|them|the project|the internship)\b|^(?:and |so )?(?:tell me |say |any(?:thing)? )?(?:more|why|go deeper|elaborate|what about|how about|features?|(?:what |which )?tech\w*)\b/;
+const NAMES_A_TOPIC =
+  /\b(?:altruisty|intern(?:ship)?|cyber\w*|security|crypto\w*|contact|e-?mail|hire|college|degree|c?gpa|skills|projects|experience)\b/;
+
+/** "What technologies does it use?", "tell me more", "those technologies" */
+function answerFollowUp(q: string, topic: Topic | undefined): NovaQueryResult | undefined {
+  if (!topic || !REFERS_BACK.test(q) || projectNamedIn(q)) return undefined;
+  const named = NAMES_A_TOPIC.exec(q)?.[0];
+  // "that internship" still refers back; "what about security" is a new subject
+  if (named && !(topic.kind === "internship" && named.startsWith("intern"))) return undefined;
+  switch (topic.kind) {
+    case "project":
+      return describeProject(topic.project, q);
+    case "projects":
+      return describeProjects(q);
+    case "internship":
+      return describeInternship(q);
+    case "security":
+      return describeSecurity(q);
+    case "skills":
+      return describeSkills();
+  }
+}
+
+// "How does TLS work?" asks about technology in general, not about Dhaneshwaran
+const GENERAL_QUESTION = /^(?:what(?:'s| is| are| does)|how (?:do|does|is|are)|explain|define|why (?:is|are|do|does)|difference)\b/;
+const SECURITY_CONCEPT =
+  /\b(?:cyber\w*|security|crypto\w*|encrypt\w*|hash(?:ing)?|tls|ssl|pki|firewalls?|zero trust|owasp|xss|csrf|sql injection|forensics?|mitre)\b/;
+const ABOUT_THE_PORTFOLIO =
+  /\b(?:he|his|him|you|your|dhanesh\w*|nova|projects?|skills?|intern\w*|altruisty|experience|contact|email|portfolio|portal|website|intro|hologra\w*|c?gpa|degree|college|stack)\b/;
 
 /**
  * Intelligent local intent parser for NOVA assistant.
- * Handles exact questions, partial matching, keyword queries, and navigation commands.
+ * Handles navigation commands, portfolio questions and simple follow-ups.
  */
-export function processNovaQuery(query: string): NovaQueryResult {
-  const q = query.trim().toLowerCase();
+export function processNovaQuery(query: string, history: NovaHistoryItem[] = []): NovaQueryResult {
+  // 1. Explicit navigation commands only; a section keyword alone is not enough
+  const section = detectNavigation(query);
+  if (section) return NAVIGATION_RESULTS[section];
 
-  // 1. Navigation intents
-  if (
-    q.includes("go to project") ||
-    q.includes("show project") ||
-    q.includes("take me to project") ||
-    q.includes("navigate to project") ||
-    q.includes("open project") ||
-    q === "projects" ||
-    q === "project"
-  ) {
-    return {
-      reply: "Navigating to the **Projects** section. Dhaneshwaran has engineered 4 featured projects spanning Full Stack web applications, freelance business platforms, and 3D WebGL interfaces.",
-      navigateTo: "projects",
-      actionLabel: "Scroll to Projects",
-      actionTarget: "projects"
-    };
+  const q = query
+    .trim()
+    .toLowerCase()
+    .replace(/\u2019/g, "'")
+    // "not the rice one, the food one" is about the food one
+    .replace(/\bnot (?:the |that )?\w+(?: one| project| website)?\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // 2. References to earlier messages, then the question on its own
+  const topic = findTopic(history);
+  const positioned = projectByPosition(q, topic);
+  if (positioned) return describeProject(positioned, q);
+
+  const followUp = answerFollowUp(q, topic);
+  if (followUp) {
+    const lastReply = history.findLast((item) => item.role === "nova")?.text;
+    return lastReply === followUp.reply
+      ? { ...followUp, reply: `That's everything the portfolio says about it. For more, you can ask him at \`${NOVA_PROFILE.email}\`.` }
+      : followUp;
   }
 
-  if (
-    q.includes("go to skill") ||
-    q.includes("show skill") ||
-    q.includes("take me to skill") ||
-    q.includes("navigate to skill") ||
-    q.includes("open skill") ||
-    q === "skills" ||
-    q === "skill"
-  ) {
-    return {
-      reply: "Navigating to the **Skills** matrix. Dhaneshwaran's stack covers Programming (Python, C, JS), Frontend, Backend (Node.js, Express, Flask), Databases (MySQL, PostgreSQL, SQLite), and Cyber Security.",
-      navigateTo: "skills",
-      actionLabel: "Scroll to Skills",
-      actionTarget: "skills"
-    };
+  // Without Gemini there is no general explanation to give, so say so
+  if (GENERAL_QUESTION.test(q) && !ABOUT_THE_PORTFOLIO.test(q)) {
+    return SECURITY_CONCEPT.test(q)
+      ? {
+          ...describeSecurity(q),
+          reply: `I can't give a general explanation right now, but I can tell you how it fits his background. ${describeSecurity("").reply}`,
+        }
+      : {
+          reply: "I can't answer general technical questions right now, but I can still tell you about Dhaneshwaran's **projects**, **skills**, **internship** or **cybersecurity studies**.",
+          matched: false,
+        };
   }
 
-  if (
-    q.includes("go to experience") ||
-    q.includes("show experience") ||
-    q.includes("take me to experience") ||
-    q.includes("navigate to experience") ||
-    q.includes("open experience") ||
-    q === "experience"
-  ) {
-    return {
-      reply: "Navigating to the **Experience** timeline, featuring Dhaneshwaran's software internship at Altruisty Innovation and academic milestones at Rajalakshmi Engineering College.",
-      navigateTo: "experience",
-      actionLabel: "Scroll to Experience",
-      actionTarget: "experience"
-    };
-  }
+  const answer = answerFromKeywords(q, query);
+  if (answer) return answer;
 
-  if (
-    q.includes("go to cyber") ||
-    q.includes("show cyber") ||
-    q.includes("take me to cyber") ||
-    q.includes("security") ||
-    q.includes("open cyber")
-  ) {
-    return {
-      reply: "Navigating to the **Cybersecurity** section, highlighting Dhaneshwaran's academic specialization in Network Security, Cryptography, Defensive Computing, and Web Application Security.",
-      navigateTo: "cybersecurity",
-      actionLabel: "Scroll to Cybersecurity",
-      actionTarget: "cybersecurity"
-    };
-  }
-
-  if (
-    q.includes("go to contact") ||
-    q.includes("take me to contact") ||
-    q.includes("show contact") ||
-    q.includes("navigate to contact") ||
-    q.includes("open contact") ||
-    q === "contact"
-  ) {
-    return {
-      reply: "Navigating to the **Contact** transmission terminal. You can reach out directly via `dhanesh.dev.tech@gmail.com` or connect on GitHub / LinkedIn.",
-      navigateTo: "contact",
-      actionLabel: "Scroll to Contact",
-      actionTarget: "contact"
-    };
-  }
-
-  if (
-    q.includes("go to about") ||
-    q.includes("take me to about") ||
-    q.includes("show about") ||
-    q === "about"
-  ) {
-    return {
-      reply: "Navigating to the **About** section detailing Dhaneshwaran's background, education at Rajalakshmi Engineering College, and engineering philosophy.",
-      navigateTo: "about",
-      actionLabel: "Scroll to About",
-      actionTarget: "about"
-    };
-  }
-
-  // 2. Profile & Identity queries
-  if (
-    q.includes("who are you") ||
-    q.includes("what is nova") ||
-    q.includes("who is nova")
-  ) {
-    return {
-      reply: "I am **NOVA**, the holographic AI assistant for **Dhaneshwaran's** engineering portfolio. I can answer questions about his skills, projects, internship experience, cybersecurity specialization, or navigate you directly across the portfolio."
-    };
-  }
-
-  if (
-    q.includes("who is dhanesh") ||
-    q.includes("tell me about dhanesh") ||
-    q.includes("introduce") ||
-    q.includes("bio") ||
-    q.includes("about him") ||
-    q.includes("about you")
-  ) {
-    return {
-      reply: `**${NOVA_PROFILE.name}** is a **${NOVA_PROFILE.role}** and Computer Science undergraduate specializing in **${NOVA_PROFILE.specialization}** at **${NOVA_PROFILE.institution}** (Class of ${NOVA_PROFILE.expectedGraduation}).\n\nHe engineers full-stack applications with Python, JavaScript, Node.js, Express, and modern databases, combining development expertise with a defensive cybersecurity mindset.`,
-      actionLabel: "View About Section",
-      actionTarget: "about"
-    };
-  }
-
-  // 3. Education / College queries
-  if (
-    q.includes("education") ||
-    q.includes("college") ||
-    q.includes("university") ||
-    q.includes("degree") ||
-    q.includes("study") ||
-    q.includes("graduat")
-  ) {
-    return {
-      reply: `Dhaneshwaran is pursuing his **${NOVA_PROFILE.degree}** with a specialization in **${NOVA_PROFILE.specialization}** at **${NOVA_PROFILE.institution}**, Chennai (Expected Graduation: **${NOVA_PROFILE.expectedGraduation}**).\n\nHis coursework encompasses Core Computer Science (DSA, OOP, OS, DBMS) alongside defensive computing, network traffic inspection, and applied cryptography.`
-    };
-  }
-
-  // 4. Specific Project Queries
-  if (q.includes("rice") || q.includes("export")) {
-    return {
-      reply: `🌾 **Rice Export Business Website**\n\nA responsive commercial web platform engineered for an agricultural rice export enterprise. Features dynamic product catalog rendering from JSON datasets, comprehensive quality specifications, and direct international trade inquiry handling.`,
-      actionLabel: "View in Projects",
-      actionTarget: "projects"
-    };
-  }
-
-  if (q.includes("food") || q.includes("ordering") || q.includes("restaurant")) {
-    return {
-      reply: `🍔 **Food Ordering Website**\n\nA full-stack food ordering platform built with Node.js, Express.js, and MySQL. Features dynamic menu filtering, interactive shopping cart with live subtotal calculation, persistent client state, and RESTful API endpoints for order placement.`,
-      actionLabel: "View in Projects",
-      actionTarget: "projects"
-    };
-  }
-
-  if (q.includes("student") || q.includes("permission") || q.includes("portal") || q.includes("gate pass")) {
-    return {
-      reply: `🎓 **Student Permission Portal**\n\nA centralized web utility developed during his internship and college workflows using Flask, Python, and SQLite. Streamlines student gate pass submissions, role-based authorization, and administrative approval tracking with relational data persistence.`,
-      actionLabel: "View in Projects",
-      actionTarget: "projects"
-    };
-  }
-
-  if (q.includes("hologram") || q.includes("portfolio") || q.includes("3d")) {
-    return {
-      reply: `🔮 **3D Holographic Developer Portfolio**\n\nThis very portfolio! Built with Next.js, TypeScript, Three.js, React Three Fiber, and GSAP. Features a choreographed 10.5-second optical projector introduction, particle typography disintegration/reorganization, and HUD cybernetic interfaces.`,
-      actionLabel: "View in Projects",
-      actionTarget: "projects"
-    };
-  }
-
-  // 5. General Projects overview
-  if (q.includes("project") || q.includes("built") || q.includes("portfolio work") || q.includes("what did you make")) {
-    return {
-      reply: `Dhaneshwaran has built **4 real-world projects**:\n\n1. **Student Permission Portal** (Flask, Python, SQLite) — Institutional permission & gate pass management\n2. **Food Ordering Website** (Node.js, Express, MySQL) — Dynamic menu, shopping cart & REST API\n3. **Rice Export Business Website** (HTML5, CSS3, JS, JSON) — Commercial export catalog & trade inquiries\n4. **3D Holographic Portfolio** (Next.js, Three.js, R3F, GSAP) — Cinematic WebGL experience\n\nWould you like me to jump to the Projects section?`,
-      actionLabel: "Open Projects Section",
-      actionTarget: "projects"
-    };
-  }
-
-  // 6. Internship / Experience
-  if (
-    q.includes("intern") ||
-    q.includes("altruisty") ||
-    q.includes("work") ||
-    q.includes("job") ||
-    q.includes("experience")
-  ) {
-    return {
-      reply: `Dhaneshwaran served as a **Software Developer Intern at Altruisty Innovation**.\n\nKey achievements:\n• Developed a centralized Student Permission Portal with multi-tier role-based approvals.\n• Built responsive frontend interfaces paired with Python/Flask backend logic.\n• Integrated SQLite database persistence and secure form validation for credential verification.`,
-      actionLabel: "View Experience",
-      actionTarget: "experience"
-    };
-  }
-
-  // 7. Skills & Technologies
-  if (
-    q.includes("skill") ||
-    q.includes("tech") ||
-    q.includes("stack") ||
-    q.includes("language") ||
-    q.includes("python") ||
-    q.includes("javascript") ||
-    q.includes("node") ||
-    q.includes("database") ||
-    q.includes("sql")
-  ) {
-    return {
-      reply: `Dhaneshwaran's technical capabilities include:\n\n• **Languages:** Python, C, JavaScript\n• **Frontend:** HTML5, CSS3, Modern JS, Responsive Design, TailwindCSS\n• **Backend:** Node.js, Express.js, Flask, REST APIs\n• **Databases:** MySQL, PostgreSQL, SQLite\n• **Core CS:** Data Structures & Algorithms (24+ LeetCode solved), OOP, OS, DBMS\n• **Tools:** Git, GitHub, Linux/Unix CLI, VS Code`,
-      actionLabel: "Explore Skills Matrix",
-      actionTarget: "skills"
-    };
-  }
-
-  // 8. Cybersecurity specialization
-  if (
-    q.includes("cyber") ||
-    q.includes("security") ||
-    q.includes("crypto") ||
-    q.includes("owasp") ||
-    q.includes("defensive") ||
-    q.includes("network")
-  ) {
-    return {
-      reply: `As part of his B.E. specialization in **Cyber Security**, Dhaneshwaran focuses on 4 foundational domains:\n\n1. **Network Security & Traffic Analysis:** Packet inspection, Wireshark, OSI layers\n2. **Cryptographic Principles & PKI:** Symmetric/Asymmetric ciphers (AES, RSA), Hashing, TLS/SSL\n3. **Defensive Computing:** Input sanitization, Least Privilege, Zero Trust architecture\n4. **Web Application Security:** OWASP Top 10 mitigation, SQLi/XSS/CSRF prevention`,
-      actionLabel: "View Cybersecurity Details",
-      actionTarget: "cybersecurity"
-    };
-  }
-
-  // 9. Contact queries
-  if (
-    q.includes("contact") ||
-    q.includes("email") ||
-    q.includes("hire") ||
-    q.includes("reach") ||
-    q.includes("touch") ||
-    q.includes("github") ||
-    q.includes("linkedin") ||
-    q.includes("message")
-  ) {
-    return {
-      reply: `You can reach **Dhaneshwaran** directly through:\n\n• **Email:** \`${NOVA_PROFILE.email}\`\n• **GitHub:** [github.com](${NOVA_PROFILE.github})\n• **LinkedIn:** [linkedin.com](${NOVA_PROFILE.linkedin})\n• **Status:** ${NOVA_PROFILE.status}\n\nWould you like me to open the transmission form?`,
-      actionLabel: "Open Contact Form",
-      actionTarget: "contact"
-    };
-  }
-
-  // 10. Default contextual fallback
+  // 3. Nothing matched
   return {
-    reply: `I can help you explore **Dhaneshwaran's** portfolio! You can ask me about:\n\n• **His Background & Education** (Rajalakshmi Engineering College)\n• **Real Projects** (Student Portal, Food Ordering, Rice Export, 3D Portfolio)\n• **Technical Skills** (Python, Node.js, SQL, Frontend, Backend)\n• **Software Internship** (Altruisty Innovation)\n• **Cybersecurity Specialization** (Network Defense, Cryptography, OWASP)\n• **Contact Channels** (Direct Email, LinkedIn, GitHub)\n• **Navigation** ("Take me to projects", "Go to contact", etc.)`,
-    actionLabel: "View All Projects",
-    actionTarget: "projects"
+    reply: "I don't have a good answer for that one. I can tell you about Dhaneshwaran's **projects**, **skills**, **internship**, **cybersecurity studies** or **how to reach him**.",
+    matched: false,
   };
 }

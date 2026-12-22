@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { GITHUB_URL, LINKEDIN_URL } from "@/data/socialLinks";
 
 function HudCorners({ color = "purple" }: { color?: "purple" | "cyan" }) {
   const borderColor = color === "cyan" ? "border-cyan-400/50" : "border-purple-400/40";
@@ -59,8 +60,8 @@ function CommunicationSignalHud() {
 export default function ContactSection() {
   const [copied, setCopied] = useState(false);
   const [formState, setFormState] = useState({ name: "", email: "", message: "" });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  // The draft was handed to the visitor's email app. Whether it gets sent is not known here.
+  const [draftOpened, setDraftOpened] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -121,18 +122,17 @@ export default function ContactSection() {
     setTimeout(() => setCopied(false), 2500);
   };
 
+  const openEmailDraft = () => {
+    const name = formState.name.trim();
+    const subject = `Portfolio enquiry from ${name}`;
+    const body = `${formState.message.trim()}\n\n${name}\n${formState.email.trim()}`.replace(/\r?\n/g, "\r\n");
+    window.location.href = `mailto:${emailAddress}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    // Simulate realistic terminal dispatch
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setSubmitted(true);
-      setTimeout(() => {
-        setSubmitted(false);
-        setFormState({ name: "", email: "", message: "" });
-      }, 5000);
-    }, 700);
+    openEmailDraft();
+    setDraftOpened(true);
   };
 
   return (
@@ -232,7 +232,7 @@ export default function ContactSection() {
                 </a>
 
                 <a
-                  href="https://github.com"
+                  href={GITHUB_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-3.5 rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-cyan-400/60 hover:bg-purple-950/40 transition-all text-center group relative overflow-hidden hover:-translate-y-0.5 hover:shadow-[0_0_15px_rgba(34,211,238,0.15)]"
@@ -242,26 +242,34 @@ export default function ContactSection() {
                     GitHub
                   </div>
                   <div className="font-mono text-[9px] text-purple-400/60 truncate">
-                    github.com
+                    {GITHUB_URL.replace("https://github.com/", "")}
                   </div>
                   <div className="absolute bottom-0 left-2 right-2 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center" />
                 </a>
 
-                <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-3.5 rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-cyan-400/60 hover:bg-purple-950/40 transition-all text-center group relative overflow-hidden hover:-translate-y-0.5 hover:shadow-[0_0_15px_rgba(34,211,238,0.15)]"
-                >
-                  <div className="text-lg mb-1 group-hover:scale-110 transition-transform">💼</div>
-                  <div className="font-mono text-xs font-bold text-white group-hover:text-cyan-300 transition-colors">
-                    LinkedIn
+                {LINKEDIN_URL ? (
+                  <a
+                    href={LINKEDIN_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3.5 rounded-lg border border-purple-500/20 bg-purple-950/20 hover:border-cyan-400/60 hover:bg-purple-950/40 transition-all text-center group relative overflow-hidden hover:-translate-y-0.5 hover:shadow-[0_0_15px_rgba(34,211,238,0.15)]"
+                  >
+                    <div className="text-lg mb-1 group-hover:scale-110 transition-transform">💼</div>
+                    <div className="font-mono text-xs font-bold text-white group-hover:text-cyan-300 transition-colors">
+                      LinkedIn
+                    </div>
+                    <div className="font-mono text-[9px] text-purple-400/60 truncate">
+                      {LINKEDIN_URL.replace("https://", "")}
+                    </div>
+                    <div className="absolute bottom-0 left-2 right-2 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center" />
+                  </a>
+                ) : (
+                  <div className="p-3.5 rounded-lg border border-dashed border-purple-500/20 text-center opacity-60">
+                    <div className="text-lg mb-1">💼</div>
+                    <div className="font-mono text-xs font-bold text-white">LinkedIn</div>
+                    <div className="font-mono text-[9px] text-purple-300/80">Not added yet</div>
                   </div>
-                  <div className="font-mono text-[9px] text-purple-400/60 truncate">
-                    linkedin.com
-                  </div>
-                  <div className="absolute bottom-0 left-2 right-2 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center" />
-                </a>
+                )}
               </div>
             </div>
 
@@ -324,17 +332,36 @@ export default function ContactSection() {
                 <span className="text-purple-400 font-bold">READY</span>
               </div>
 
-              {submitted ? (
-                <div className="p-8 text-center space-y-4 font-mono relative z-10 animate-fadeIn">
-                  <div className="w-14 h-14 rounded-full bg-emerald-950/60 border border-emerald-400/60 text-emerald-300 flex items-center justify-center mx-auto text-2xl shadow-[0_0_25px_rgba(52,211,153,0.4)]">
-                    ✓
+              {draftOpened ? (
+                <div role="status" className="p-8 text-center space-y-4 font-mono relative z-10 animate-fadeIn">
+                  <div className="w-14 h-14 rounded-full bg-cyan-950/60 border border-cyan-400/60 flex items-center justify-center mx-auto text-2xl shadow-[0_0_25px_rgba(34,211,238,0.3)]">
+                    ✉️
                   </div>
                   <h4 className="text-lg font-bold text-white tracking-wide">
-                    MESSAGE TRANSMITTED
+                    FINISH IN YOUR EMAIL APP
                   </h4>
-                  <p className="text-xs text-purple-200/70 leading-relaxed max-w-sm mx-auto">
-                    Thank you for reaching out! Your message has been sent successfully to <span className="text-cyan-300">{emailAddress}</span>.
+                  <p className="text-xs text-purple-200/80 leading-relaxed max-w-sm mx-auto">
+                    Your message isn&apos;t sent yet. A draft should have opened in your email app; press send there to deliver it.
                   </p>
+                  <p className="text-xs text-purple-200/80 leading-relaxed max-w-sm mx-auto">
+                    Nothing opened? Email <span className="text-cyan-300 select-all">{emailAddress}</span> directly.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-3 pt-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={openEmailDraft}
+                      className="px-4 py-2.5 rounded border border-cyan-400/60 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-200 hover:text-white font-bold transition-colors cursor-pointer"
+                    >
+                      OPEN DRAFT AGAIN
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDraftOpened(false)}
+                      className="px-4 py-2.5 rounded border border-purple-500/40 bg-purple-950/40 hover:bg-purple-900/50 text-purple-200 hover:text-white transition-colors cursor-pointer"
+                    >
+                      EDIT MESSAGE
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs relative z-10">
@@ -345,6 +372,7 @@ export default function ContactSection() {
                     <input
                       id="name"
                       required
+                      maxLength={100}
                       type="text"
                       value={formState.name}
                       onChange={(e) => setFormState({ ...formState, name: e.target.value })}
@@ -375,6 +403,8 @@ export default function ContactSection() {
                     <textarea
                       id="message"
                       required
+                      // Email apps drop or cut very long drafts
+                      maxLength={1500}
                       rows={4}
                       value={formState.message}
                       onChange={(e) => setFormState({ ...formState, message: e.target.value })}
@@ -385,26 +415,16 @@ export default function ContactSection() {
 
                   <button
                     type="submit"
-                    disabled={isSubmitting}
                     className="group relative w-full py-3.5 rounded border border-cyan-400/80 bg-gradient-to-r from-cyan-950/80 to-purple-950/80 hover:from-cyan-900/90 hover:to-purple-900/90 text-cyan-200 hover:text-white font-bold tracking-widest uppercase transition-all shadow-[0_0_20px_rgba(6,182,212,0.25)] hover:shadow-[0_0_30px_rgba(6,182,212,0.45)] cursor-pointer mt-2 overflow-hidden hover:-translate-y-0.5 active:scale-[0.99]"
                   >
                     {/* Button hover light sweep */}
                     <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent pointer-events-none" />
 
                     <div className="flex items-center justify-center gap-2">
-                      {isSubmitting ? (
-                        <>
-                          <div className="w-3.5 h-3.5 border-2 border-cyan-300 border-t-transparent rounded-full animate-spin" />
-                          <span>DISPATCHING PACKET...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>SEND MESSAGE</span>
-                          <span className="text-cyan-400 group-hover:translate-x-1.5 transition-transform duration-200">
-                            ▹
-                          </span>
-                        </>
-                      )}
+                      <span>CONTINUE IN EMAIL APP</span>
+                      <span className="text-cyan-400 group-hover:translate-x-1.5 transition-transform duration-200">
+                        ▹
+                      </span>
                     </div>
                   </button>
                 </form>

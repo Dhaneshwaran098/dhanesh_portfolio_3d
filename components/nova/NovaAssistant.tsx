@@ -4,8 +4,9 @@ import React, { useState, useCallback, useRef, useEffect, useSyncExternalStore }
 import { createPortal } from "react-dom";
 import NovaLauncher from "./NovaLauncher";
 import NovaPanel from "./NovaPanel";
-import { ChatMessage } from "./NovaMessages";
-import { NovaState } from "./NovaCore";
+import type { ChatMessage } from "./NovaMessages";
+import type { NovaState } from "./NovaCore";
+import type { VoiceStatus } from "./NovaVoiceStatus";
 import { useNovaVoice } from "./useNovaVoice";
 
 const emptySubscribe = () => () => {};
@@ -13,11 +14,38 @@ const emptySubscribe = () => () => {};
 const INITIAL_MESSAGE: ChatMessage = {
   id: "init-1",
   sender: "nova",
-  text: "Greetings. I am **NOVA**, Dhaneshwaran's holographic AI interface.\n\nAsk me about his **full-stack skills**, **4 featured projects**, **Altruisty internship**, **cybersecurity specialization**, or tell me where to navigate across the portfolio.",
-  timestamp: "ONLINE",
-  actionLabel: "Explore Projects",
+  text: "Hi, I'm **NOVA**. I know Dhaneshwaran's portfolio well: his projects, skills, internship and cybersecurity studies.\n\nWhat would you like to know?",
+  timestamp: "",
+  actionLabel: "View Projects",
   actionTarget: "projects",
 };
+
+// Recent messages sent with each question so NOVA can follow the conversation.
+// They live in this component only and are gone after a reload.
+const HISTORY_LIMIT = 10;
+const HISTORY_TEXT_LIMIT = 1500; // same as the server
+
+function createMessage(
+  sender: ChatMessage["sender"],
+  text: string,
+  extra?: Pick<ChatMessage, "actionLabel" | "actionTarget" | "tone">
+): ChatMessage {
+  return {
+    id: `${sender}-${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`,
+    sender,
+    text,
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    ...extra,
+  };
+}
+
+function getRecentHistory(messages: ChatMessage[]) {
+  return messages
+    // The greeting, errors and "I don't know" notices add nothing to the context
+    .filter((m) => m.id !== INITIAL_MESSAGE.id && !m.tone)
+    .slice(-HISTORY_LIMIT)
+    .map((m) => ({ role: m.sender, text: m.text.slice(0, HISTORY_TEXT_LIMIT) }));
+}
 
 export default function NovaAssistant() {
   const [isOpen, setIsOpen] = useState(false);
@@ -25,6 +53,8 @@ export default function NovaAssistant() {
   const [isThinking, setIsThinking] = useState(false);
   const [novaState, setNovaState] = useState<NovaState>("idle");
 
+  // The request in progress, if any
+  const requestRef = useRef<AbortController | null>(null);
   const sendRef = useRef<(text: string) => void>(() => {});
 
   const handleTranscriptCallback = useCallback((text: string) => {
@@ -36,9 +66,14 @@ export default function NovaAssistant() {
   const {
     isVoiceSupported,
     isListening,
+    isTranscribing,
+    voiceError,
+    isSpeaking,
     isSpeechEnabled,
     startListening,
     stopListening,
+    cancelListening,
+    clearVoiceError,
     speakText,
     stopSpeaking,
     toggleSpeech,
@@ -55,91 +90,99 @@ export default function NovaAssistant() {
     }
   }, []);
 
-  const handleSendMessage = useCallback(
-    async (text: string) => {
+  const sendMessage = useCallback(
+    async (text: string, conversation: ChatMessage[]) => {
       const userText = text.trim();
-      if (!userText || isThinking) return;
+      // A ref, because voice and a tap can both arrive before the next render
+      if (!userText || requestRef.current) return;
 
-      // 1. Add User Message
-      const userMsg: ChatMessage = {
-        id: `user-${Date.now()}`,
-        sender: "user",
-        text: userText,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      };
+      const request = new AbortController();
+      requestRef.current = request;
+      stopSpeaking();
+      clearVoiceError();
 
-      setMessages((prev) => [...prev, userMsg]);
+      setMessages([...conversation, createMessage("user", userText)]);
       setIsThinking(true);
       setNovaState("thinking");
 
       try {
-        // 2. Query Server API route (with built-in local fallback engine)
+        // Query Server API route (with built-in local fallback engine)
         const res = await fetch("/api/nova", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: userText }),
+          body: JSON.stringify({ message: userText, history: getRecentHistory(conversation) }),
+          signal: request.signal,
         });
-
         const data = await res.json();
+        if (requestRef.current !== request) return;
 
-        const novaReply = data.reply || "Transmission received, but no output packet was returned.";
-        const navigateTo = data.navigateTo;
-        const actionLabel = data.actionLabel;
-        const actionTarget = data.actionTarget;
+        if (!data.reply) throw new Error(`No reply (HTTP ${res.status})`);
+        if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
 
-        // 3. Add NOVA Response
-        const novaMsg: ChatMessage = {
-          id: `nova-${Date.now()}`,
-          sender: "nova",
-          text: novaReply,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          actionLabel,
-          actionTarget,
-        };
-
-        setMessages((prev) => [...prev, novaMsg]);
+        const reply = createMessage("nova", data.reply, {
+          actionLabel: data.actionLabel,
+          actionTarget: data.actionTarget,
+          // Rate limits, rejected messages and questions nobody could answer
+          tone: !res.ok || data.source === "fallback" ? "notice" : undefined,
+        });
+        setMessages((prev) => [...prev, reply]);
         setNovaState("responding");
-
-        // Optional text-to-speech
-        if (isSpeechEnabled) {
-          speakText(novaReply);
-        }
+        speakText(data.reply);
 
         // Execute navigation if requested
-        if (navigateTo) {
-          setTimeout(() => {
-            handleNavigate(navigateTo);
-          }, 300);
+        if (data.navigateTo) {
+          setTimeout(() => handleNavigate(data.navigateTo), 300);
         }
-
-        // Return smoothly to idle state
-        setTimeout(() => {
-          setNovaState("idle");
-        }, 1400);
       } catch (err) {
-        console.error("[NOVA] Dispatch error:", err);
-        const errMsg: ChatMessage = {
-          id: `err-${Date.now()}`,
-          sender: "nova",
-          text: "Packet transmission encountered an unexpected anomaly. You can still ask me about Dhaneshwaran's skills, projects, or contact details.",
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        };
-        setMessages((prev) => [...prev, errMsg]);
+        // Cancelled by "Reset conversation"
+        if (requestRef.current !== request) return;
+        console.error("[NOVA] Request failed:", err);
+        setMessages((prev) => [
+          ...prev,
+          createMessage("nova", "I couldn't get a reply through. Check your connection and try again.", {
+            tone: "error",
+          }),
+        ]);
         setNovaState("error");
-        setTimeout(() => setNovaState("idle"), 2000);
       } finally {
-        setIsThinking(false);
+        if (requestRef.current === request) {
+          requestRef.current = null;
+          setIsThinking(false);
+          // Return smoothly to idle, unless a new question has started
+          setTimeout(() => {
+            if (!requestRef.current) setNovaState("idle");
+          }, 1600);
+        }
       }
     },
-    [isThinking, isSpeechEnabled, speakText, handleNavigate]
+    [stopSpeaking, clearVoiceError, speakText, handleNavigate]
   );
+
+  const handleSendMessage = useCallback(
+    (text: string) => sendMessage(text, messages),
+    [sendMessage, messages]
+  );
+
+  // Asks the failed question again in place of the failed attempt
+  const handleRetry = (errorId: string) => {
+    const index = messages.findIndex((m) => m.id === errorId);
+    const question = messages[index - 1];
+    if (question?.sender !== "user") return;
+    sendMessage(question.text, messages.filter((m) => m !== question && m.id !== errorId));
+  };
 
   useEffect(() => {
     sendRef.current = handleSendMessage;
   }, [handleSendMessage]);
 
   const handleClearChat = () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    cancelListening();
+    clearVoiceError();
     stopSpeaking();
+    setIsThinking(false);
+    setNovaState("idle");
     setMessages([INITIAL_MESSAGE]);
   };
 
@@ -152,7 +195,21 @@ export default function NovaAssistant() {
   };
 
   // Derived effective state for core animation
-  const effectiveNovaState: NovaState = isListening ? "listening" : novaState;
+  const effectiveNovaState: NovaState = isListening
+    ? "listening"
+    : isThinking || isTranscribing
+      ? "thinking"
+      : isSpeaking
+        ? "speaking"
+        : novaState;
+
+  const voiceStatus: VoiceStatus = isListening
+    ? "listening"
+    : isTranscribing
+      ? "processing"
+      : isSpeaking
+        ? "speaking"
+        : null;
 
   const isClient = useSyncExternalStore(
     emptySubscribe,
@@ -171,6 +228,7 @@ export default function NovaAssistant() {
       <NovaPanel
         isOpen={isOpen}
         onClose={() => {
+          cancelListening();
           stopSpeaking();
           setIsOpen(false);
         }}
@@ -178,10 +236,14 @@ export default function NovaAssistant() {
         isThinking={isThinking}
         novaState={effectiveNovaState}
         onSendMessage={handleSendMessage}
+        onRetry={handleRetry}
         onClearChat={handleClearChat}
         onNavigateAction={handleNavigate}
         isVoiceSupported={isVoiceSupported}
         isListening={isListening}
+        voiceStatus={voiceStatus}
+        voiceError={voiceError}
+        onStopSpeaking={stopSpeaking}
         isSpeechEnabled={isSpeechEnabled}
         onToggleVoice={handleToggleVoice}
         onToggleSpeech={toggleSpeech}

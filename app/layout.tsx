@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { GITHUB_URL } from "@/data/socialLinks";
 
 const geistSans = localFont({
   src: "./fonts/Geist-Variable.woff2",
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
     "React",
     "Web Security",
   ],
-  authors: [{ name: "Dhaneshwaran", url: "https://github.com" }],
+  authors: [{ name: "Dhaneshwaran", url: GITHUB_URL }],
   creator: "Dhaneshwaran",
   metadataBase: new URL("https://dhanesh-portfolio.vercel.app"),
   openGraph: {

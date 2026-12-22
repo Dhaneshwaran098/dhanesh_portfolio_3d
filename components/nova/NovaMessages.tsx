@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import NovaCore from "./NovaCore";
+import NovaMarkdown from "./NovaMarkdown";
 
 export interface ChatMessage {
   id: string;
@@ -10,155 +11,195 @@ export interface ChatMessage {
   timestamp: string;
   actionLabel?: string;
   actionTarget?: string;
+  /** "notice": no answer or request refused. "error": the request failed and can be retried. */
+  tone?: "notice" | "error";
 }
 
 interface NovaMessagesProps {
   messages: ChatMessage[];
   isThinking: boolean;
   onNavigateAction?: (target: string) => void;
+  onRetry?: (messageId: string) => void;
 }
 
-export default function NovaMessages({
-  messages,
-  isThinking,
-  onNavigateAction,
-}: NovaMessagesProps) {
-  const bottomRef = useRef<HTMLDivElement>(null);
+const BUBBLE_STYLES = {
+  default: "border-purple-400/20 bg-[#110b20] text-purple-50",
+  notice: "border-amber-300/30 bg-[#17110f] text-amber-50",
+  error: "border-rose-400/35 bg-[#1b0b16] text-rose-50",
+};
+
+const TONE_LABEL = { notice: "Heads up", error: "Connection problem" };
+
+function ThinkingIndicator() {
+  const [isSlow, setIsSlow] = useState(false);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isThinking]);
-
-  const renderFormattedText = (text: string) => {
-    // Basic Markdown formatting helper for bold, code, and bullet points
-    const lines = text.split("\n");
-    return lines.map((line, lineIdx) => {
-      if (!line.trim()) {
-        return <div key={lineIdx} className="h-2" />;
-      }
-
-      // Check if bullet line
-      const isBullet = line.trim().startsWith("•") || line.trim().startsWith("-") || /^\d+\./.test(line.trim());
-
-      // Parse bold **text** and code `code` tokens
-      const parts = line.split(/(\*\*.*?\*\*|`.*?`)/g);
-
-      return (
-        <div key={lineIdx} className={`${isBullet ? "pl-2 flex items-start gap-1.5 my-0.5" : "my-1"}`}>
-          {isBullet && <span className="text-cyan-400 select-none">▹</span>}
-          <div className="flex-1">
-            {parts.map((part, partIdx) => {
-              if (part.startsWith("**") && part.endsWith("**")) {
-                return (
-                  <strong key={partIdx} className="text-white font-semibold">
-                    {part.slice(2, -2)}
-                  </strong>
-                );
-              }
-              if (part.startsWith("`") && part.endsWith("`")) {
-                return (
-                  <code
-                    key={partIdx}
-                    className="px-1.5 py-0.5 rounded bg-purple-950/70 border border-purple-500/30 text-cyan-200 font-mono text-[10px]"
-                  >
-                    {part.slice(1, -1)}
-                  </code>
-                );
-              }
-              return <span key={partIdx}>{part.replace(/^([•\-\d\.]+\s*)/, "")}</span>;
-            })}
-          </div>
-        </div>
-      );
-    });
-  };
+    const timer = setTimeout(() => setIsSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
-    <div
-      data-lenis-prevent="true"
-      onWheel={(e) => e.stopPropagation()}
-      onTouchMove={(e) => e.stopPropagation()}
-      className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4 font-sans text-xs overscroll-contain touch-pan-y custom-scrollbar"
-    >
-      {messages.map((msg) => {
-        const isUser = msg.sender === "user";
+    <div className="nova-message-in flex items-center gap-3" role="status">
+      <NovaCore state="thinking" size="sm" />
+      <div className="flex h-10 items-center gap-3 rounded-2xl rounded-tl-md border border-purple-400/20 bg-[#110b20] px-4">
+        <span className="nova-thinking-text text-[13px] font-medium">
+          {isSlow ? "Still working on it" : "Thinking"}
+        </span>
+        <span className="flex items-center gap-1" aria-hidden="true">
+          {[0, 1, 2].map((n) => (
+            <span
+              key={n}
+              className="nova-thinking-dot h-1.5 w-1.5 rounded-full bg-cyan-300"
+              style={{ animationDelay: `${n * 160}ms` }}
+            />
+          ))}
+        </span>
+      </div>
+    </div>
+  );
+}
 
-        return (
-          <div
-            key={msg.id}
-            className={`flex flex-col ${isUser ? "items-end" : "items-start"} animate-fadeIn`}
-          >
-            {/* Sender Meta Header */}
-            <div className="flex items-center gap-2 mb-1 px-1 font-mono text-[10px] text-purple-400/60">
-              <span>{isUser ? "YOU // TRANSMISSION" : "NOVA // CORE"}</span>
-              <span>{msg.timestamp}</span>
-            </div>
+export default function NovaMessages({ messages, isThinking, onNavigateAction, onRetry }: NovaMessagesProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [isAwayFromEnd, setIsAwayFromEnd] = useState(false);
+  // Whether the list should stay at its end; also true while it is still gliding there
+  const followEndRef = useRef(true);
+  const lastTopRef = useRef(0);
 
-            {/* Message Bubble Container */}
+  // Scrolls this list only; scrollIntoView could also move the page behind it
+  const scrollTo = useCallback((top: number) => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollerRef.current?.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
+  }, []);
+
+  const handleScroll = () => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distance < 24) followEndRef.current = true;
+    else if (el.scrollTop < lastTopRef.current) followEndRef.current = false; // scrolled up
+    lastTopRef.current = el.scrollTop;
+    setIsAwayFromEnd(distance > 96);
+  };
+
+  // Keep the last message in view when the voice bar or a phone keyboard shrinks the list
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (followEndRef.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const last = el.querySelector<HTMLElement>("[data-message]:last-of-type");
+    const lastMessage = messages[messages.length - 1];
+
+    // Start a reply taller than the view at its first line instead of its last
+    if (last && !isThinking && lastMessage?.sender === "nova" && last.offsetHeight > el.clientHeight - 32) {
+      followEndRef.current = false;
+      scrollTo(last.offsetTop - 16);
+    } else {
+      followEndRef.current = true;
+      scrollTo(el.scrollHeight);
+    }
+  }, [messages, isThinking, scrollTo]);
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={scrollerRef}
+        onScroll={handleScroll}
+        data-lenis-prevent="true"
+        onWheel={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
+        role="log"
+        aria-label="Conversation with NOVA"
+        tabIndex={0}
+        className="custom-scrollbar relative min-h-0 flex-1 touch-pan-y space-y-5 overflow-y-auto overscroll-contain px-4 py-5 font-sans focus:outline-none"
+      >
+        {messages.map((msg) => {
+          const isUser = msg.sender === "user";
+
+          return (
             <div
-              className={`max-w-[88%] p-3.5 rounded-2xl relative overflow-hidden text-sm leading-relaxed ${
-                isUser
-                  ? "bg-purple-950/50 border border-purple-400/30 text-purple-100 rounded-tr-sm shadow-[0_4px_20px_rgba(168,85,247,0.15)] backdrop-blur-md"
-                  : "bg-[#0d091a]/95 border border-cyan-500/30 text-purple-100 rounded-tl-sm shadow-[0_4px_25px_rgba(6,182,212,0.12)] backdrop-blur-md"
+              key={msg.id}
+              data-message
+              className={`flex flex-col ${
+                isUser ? "nova-message-in nova-message-in--user items-end" : "nova-message-in items-start"
               }`}
             >
-              {/* Corner HUD accents for NOVA */}
-              {!isUser && (
-                <>
-                  <div className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-cyan-400/60 rounded-tl-sm pointer-events-none" />
-                  <div className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-cyan-400/60 rounded-tr-sm pointer-events-none" />
-                  <div className="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-cyan-400/60 rounded-bl-sm pointer-events-none" />
-                  <div className="absolute bottom-0 right-0 w-2 h-2 border-b-2 border-r-2 border-cyan-400/60 rounded-br-sm pointer-events-none" />
-                </>
-              )}
+              <div
+                className={`max-w-[90%] rounded-2xl border px-4 py-3 text-[14px] leading-[1.6] [overflow-wrap:anywhere] ${
+                  isUser
+                    ? "rounded-tr-md border-violet-400/30 bg-violet-600/25 text-white"
+                    : `rounded-tl-md ${BUBBLE_STYLES[msg.tone ?? "default"]}`
+                }`}
+              >
+                {msg.tone && (
+                  <div
+                    className={`mb-1.5 flex items-center gap-2 text-[12px] font-semibold ${
+                      msg.tone === "error" ? "text-rose-300" : "text-amber-200"
+                    }`}
+                  >
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                    {TONE_LABEL[msg.tone]}
+                  </div>
+                )}
 
-              {/* Message Content */}
-              <div className="text-[13px] leading-relaxed text-purple-100 font-sans">
-                {renderFormattedText(msg.text)}
-              </div>
+                {isUser ? <p className="whitespace-pre-wrap">{msg.text}</p> : <NovaMarkdown text={msg.text} />}
 
-              {/* Optional Quick Navigation Action Button */}
-              {msg.actionTarget && onNavigateAction && (
-                <div className="mt-3 pt-2.5 border-t border-purple-900/40">
+                {msg.tone === "error" && onRetry && (
+                  <button
+                    type="button"
+                    onClick={() => onRetry(msg.id)}
+                    disabled={isThinking}
+                    className="mt-3 min-h-9 cursor-pointer rounded-lg border border-rose-300/40 px-3 text-[13px] font-medium text-rose-100 transition-colors hover:bg-rose-400/15 disabled:opacity-50"
+                  >
+                    Try again
+                  </button>
+                )}
+
+                {msg.actionTarget && onNavigateAction && (
                   <button
                     type="button"
                     onClick={() => onNavigateAction(msg.actionTarget!)}
-                    className="group px-3 py-1.5 rounded-md border border-cyan-400/60 bg-gradient-to-r from-cyan-950/60 to-purple-950/60 hover:from-cyan-900/80 hover:to-purple-900/80 text-cyan-200 hover:text-white font-mono text-[11px] font-bold tracking-wider uppercase transition-all flex items-center gap-1.5 cursor-pointer shadow-[0_0_12px_rgba(34,211,238,0.3)] hover:shadow-[0_0_20px_rgba(34,211,238,0.5)] active:scale-95"
+                    className="group mt-3 flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-400/10 px-3 text-[13px] font-medium text-cyan-100 transition-colors hover:border-cyan-300/70 hover:bg-cyan-400/20"
                   >
-                    <span>{msg.actionLabel || "Navigate Section"}</span>
-                    <span className="text-cyan-400 group-hover:translate-x-1 transition-transform duration-200">
+                    <span>{msg.actionLabel || "Go to section"}</span>
+                    <span
+                      aria-hidden="true"
+                      className="text-cyan-300 transition-transform duration-200 group-hover:translate-x-0.5"
+                    >
                       ▹
                     </span>
                   </button>
-                </div>
-              )}
+                )}
+              </div>
+              <span className="mt-1.5 px-1 text-[11px] text-purple-300/60">
+                {isUser ? "You" : "NOVA"}
+                {msg.timestamp && ` · ${msg.timestamp}`}
+              </span>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
 
-      {/* Thinking / Processing State */}
-      {isThinking && (
-        <div className="flex flex-col items-start animate-fadeIn">
-          <div className="flex items-center gap-2 mb-1 px-1 font-mono text-[10px] text-cyan-400/70">
-            <span>NOVA // COMPUTING</span>
-          </div>
-          <div className="p-3.5 rounded-2xl rounded-tl-sm bg-[#0d091a]/95 border border-cyan-400/40 shadow-[0_0_20px_rgba(34,211,238,0.2)] flex items-center gap-3">
-            <NovaCore state="thinking" size="sm" />
-            <div className="space-y-1 font-mono">
-              <div className="text-xs text-cyan-300 font-semibold tracking-wider flex items-center gap-1.5">
-                <span>SYNTHESIZING KNOWLEDGE</span>
-                <span className="animate-pulse">...</span>
-              </div>
-              <div className="text-[10px] text-purple-300/60">
-                PROCESSING PORTFOLIO TELEMETRY
-              </div>
-            </div>
-          </div>
-        </div>
+        {isThinking && <ThinkingIndicator />}
+      </div>
+
+      {isAwayFromEnd && (
+        <button
+          type="button"
+          onClick={() => scrollerRef.current && scrollTo(scrollerRef.current.scrollHeight)}
+          className="animate-fadeIn absolute bottom-3 left-1/2 flex min-h-9 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-purple-400/40 bg-[#1a1030] px-4 text-[12px] font-medium text-purple-100 shadow-[0_6px_20px_rgba(0,0,0,0.6)] hover:border-cyan-300/60"
+        >
+          <span aria-hidden="true">↓</span> Latest
+        </button>
       )}
-
-      <div ref={bottomRef} />
     </div>
   );
 }

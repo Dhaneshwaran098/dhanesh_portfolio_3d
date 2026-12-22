@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { GITHUB_URL, LINKEDIN_URL } from "@/data/socialLinks";
 
 type FooterProps = {
   onReplayIntro: () => void;
@@ -105,7 +106,7 @@ export default function Footer({ onReplayIntro }: FooterProps) {
           {/* Social Links */}
           <div className="flex items-center gap-4">
             <a
-              href="https://github.com"
+              href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="group relative p-1.5 rounded-md border border-purple-500/20 bg-purple-950/20 hover:border-cyan-400/50 hover:bg-purple-900/30 text-purple-300 hover:text-white transition-all hover:scale-105 hover:-translate-y-0.5"
@@ -115,16 +116,22 @@ export default function Footer({ onReplayIntro }: FooterProps) {
               <span className="absolute bottom-0 left-1 right-1 h-[1px] bg-cyan-400 scale-x-0 group-hover:scale-x-100 transition-transform origin-center duration-200" />
             </a>
 
-            <a
-              href="https://linkedin.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group relative p-1.5 rounded-md border border-purple-500/20 bg-purple-950/20 hover:border-cyan-400/50 hover:bg-purple-900/30 text-purple-300 hover:text-white transition-all hover:scale-105 hover:-translate-y-0.5"
-              title="LinkedIn Profile"
-            >
-              <span>LinkedIn</span>
-              <span className="absolute bottom-0 left-1 right-1 h-[1px] bg-cyan-400 scale-x-0 group-hover:scale-x-100 transition-transform origin-center duration-200" />
-            </a>
+            {LINKEDIN_URL ? (
+              <a
+                href={LINKEDIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative p-1.5 rounded-md border border-purple-500/20 bg-purple-950/20 hover:border-cyan-400/50 hover:bg-purple-900/30 text-purple-300 hover:text-white transition-all hover:scale-105 hover:-translate-y-0.5"
+                title="LinkedIn Profile"
+              >
+                <span>LinkedIn</span>
+                <span className="absolute bottom-0 left-1 right-1 h-[1px] bg-cyan-400 scale-x-0 group-hover:scale-x-100 transition-transform origin-center duration-200" />
+              </a>
+            ) : (
+              <span className="p-1.5 opacity-60" title="LinkedIn profile not added yet">
+                LinkedIn (not added yet)
+              </span>
+            )}
           </div>
 
           {/* Back to Top Quick Action */}
