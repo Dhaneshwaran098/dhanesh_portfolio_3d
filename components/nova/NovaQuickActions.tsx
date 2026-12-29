@@ -6,11 +6,9 @@ import { NOVA_SUGGESTIONS } from "@/data/novaKnowledge";
 interface NovaQuickActionsProps {
   onSelectPrompt: (prompt: string) => void;
   disabled?: boolean;
-  /** Show the prompts as one scrolling row to leave room for the conversation */
-  compact?: boolean;
 }
 
-export default function NovaQuickActions({ onSelectPrompt, disabled, compact }: NovaQuickActionsProps) {
+export default function NovaQuickActions({ onSelectPrompt, disabled }: NovaQuickActionsProps) {
   return (
     <div className="py-2 px-1">
       <div
@@ -20,9 +18,7 @@ export default function NovaQuickActions({ onSelectPrompt, disabled, compact }: 
         onWheel={(e) => {
           if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
         }}
-        className={`flex gap-2 ${
-          compact ? "nova-chip-row overflow-x-auto" : "nova-chip-row overflow-x-auto sm:flex-wrap sm:overflow-visible"
-        }`}
+        className="nova-chip-row flex gap-2 overflow-x-auto"
       >
         {NOVA_SUGGESTIONS.map((suggestion, idx) => (
           <button

@@ -136,7 +136,7 @@ export default function ContactSection() {
                 <div className={ROW}>
                   <dt className="text-muted">GitHub</dt>
                   <dd>
-                    <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="text-white transition-colors hover:text-violet-300">
+                    <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="-my-3 inline-flex min-h-11 items-center text-white transition-colors hover:text-violet-300">
                       {GITHUB_URL.replace("https://github.com/", "")}
                     </a>
                   </dd>
@@ -145,7 +145,7 @@ export default function ContactSection() {
                   <dt className="text-muted">LinkedIn</dt>
                   <dd>
                     {LINKEDIN_URL ? (
-                      <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="text-white transition-colors hover:text-violet-300">
+                      <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="-my-3 inline-flex min-h-11 items-center text-white transition-colors hover:text-violet-300">
                         View profile
                       </a>
                     ) : (

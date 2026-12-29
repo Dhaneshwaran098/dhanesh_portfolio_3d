@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import NovaCore, { type NovaState } from "./NovaCore";
 import NovaMessages, { type ChatMessage } from "./NovaMessages";
 import NovaQuickActions from "./NovaQuickActions";
@@ -15,6 +15,9 @@ const STATE_LABEL: Record<NovaState, string> = {
   speaking: "Speaking",
   error: "Error",
 };
+
+/** Matches the closing animation in globals.css */
+const CLOSE_MS = 220;
 
 interface NovaPanelProps {
   isOpen: boolean;
@@ -56,6 +59,41 @@ export default function NovaPanel({
   onToggleSpeech,
 }: NovaPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // Stays on screen for a moment after closing, so it can shrink back into the launcher
+  const [isPresent, setIsPresent] = useState(isOpen);
+  if (isOpen && !isPresent) setIsPresent(true);
+
+  useEffect(() => {
+    if (isOpen || !isPresent) return;
+    const timer = setTimeout(() => setIsPresent(false), CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [isOpen, isPresent]);
+
+  // Keyboard focus moves into the panel, and back to the launcher afterwards unless the visitor has moved on
+  useEffect(() => {
+    if (!isOpen) return;
+    const panel = panelRef.current;
+    panel?.focus({ preventScroll: true });
+    return () => {
+      if (panel?.contains(document.activeElement) || document.activeElement === document.body) {
+        document.querySelector<HTMLElement>("[data-nova-launcher]")?.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen]);
+
+  const keepFocusInside = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab") return;
+    const stops = e.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input:not(:disabled), [tabindex='0']");
+    const [first, last] = [stops[0], stops[stops.length - 1]];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === e.currentTarget)) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first?.focus();
+    }
+  };
 
   // Close on Escape key or on clicking / touching outside the panel
   useEffect(() => {
@@ -88,14 +126,23 @@ export default function NovaPanel({
     }
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isPresent) return null;
+
+  // The sphere takes the stage before a conversation starts and during a spoken one; otherwise it sits in the header
+  const isConversing = messages.length > 1;
+  const onStage = !isConversing || voiceStatus !== null || (isThinking && isSpeechEnabled);
 
   return (
     <div
       ref={panelRef}
       data-lenis-prevent="true"
       onWheel={(e) => e.stopPropagation()}
-      className="fixed bottom-3 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 z-[9999] sm:w-[440px] h-[calc(100dvh-24px)] sm:h-[82dvh] max-h-[680px] flex flex-col rounded-2xl border border-line-strong bg-[#0a0715]/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] overflow-hidden animate-modalEnter transition-all overscroll-contain"
+      onKeyDown={keepFocusInside}
+      tabIndex={-1}
+      inert={!isOpen}
+      data-closing={!isOpen}
+      data-stage={onStage}
+      className="nova-panel fixed bottom-3 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 z-[9999] sm:w-[440px] h-[calc(100dvh-24px)] sm:h-[82dvh] max-h-[680px] flex flex-col rounded-2xl border border-line-strong bg-[#0a0715]/95 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] overflow-hidden overscroll-contain focus:outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="NOVA Holographic AI Assistant"
@@ -112,8 +159,7 @@ export default function NovaPanel({
       {/* 1. Header Area */}
       <header className="px-4 py-3 border-b border-line bg-[#0e091e]/90 flex items-center justify-between select-none relative z-10">
         <div className="flex items-center gap-3">
-          <NovaCore state={novaState} size="sm" />
-          <div className="text-left">
+          <div className="nova-title text-left">
             <div className="flex items-center gap-2">
               <span className="text-sm font-extrabold tracking-wider text-white">
                 NOVA
@@ -181,6 +227,11 @@ export default function NovaPanel({
         </div>
       </header>
 
+      {/* The sphere glides between the header and the stage below it */}
+      <div className="nova-stage" aria-hidden="true">
+        <NovaCore state={novaState} size="lg" className="nova-stage__sphere" />
+      </div>
+
       {/* 2. Messages List Area */}
       <NovaMessages
         messages={messages}
@@ -189,9 +240,9 @@ export default function NovaPanel({
         onRetry={onRetry}
       />
 
-      {/* 3. Quick Action Chips (one scrolling row once a conversation has started) */}
+      {/* 3. Quick Action Chips, in one scrolling row */}
       <div className="px-3 border-t border-line bg-surface/80">
-        <NovaQuickActions onSelectPrompt={onSendMessage} disabled={isThinking} compact={messages.length > 1} />
+        <NovaQuickActions onSelectPrompt={onSendMessage} disabled={isThinking} />
       </div>
 
       <NovaVoiceStatus

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SectionHeader from "@/components/ui/SectionHeader";
 
 type Milestone = {
@@ -52,8 +52,58 @@ const MILESTONES: Milestone[] = [
   },
 ];
 
+/** How far down the screen the gold marker sits while it travels, as a share of the screen height */
+const MARKER_LINE = 0.45;
+const MARKER_SIZE = 16;
+/** Distance from the top of a card to its dot on the line (top-2) */
+const DOT_OFFSET = 8;
+
 export default function ExperienceSection() {
-  const [activeId, setActiveId] = useState<string | null>("EXP_01");
+  const [activeId, setActiveId] = useState(MILESTONES[0].id);
+  const lineRef = useRef<HTMLDivElement>(null);
+  const markerRef = useRef<HTMLDivElement>(null);
+
+  // The gold marker follows the scroll down the line, and the last card it has reached is highlighted
+  useEffect(() => {
+    const line = lineRef.current;
+    const marker = markerRef.current;
+    if (!line || !marker) return;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const { top, height } = line.getBoundingClientRect();
+      const y = Math.min(Math.max(window.innerHeight * MARKER_LINE - top, DOT_OFFSET), height - MARKER_SIZE);
+      // Written straight to the marker, so scrolling does not re-render the section
+      marker.style.translate = `0 ${y}px`;
+      const cards = [...line.querySelectorAll<HTMLElement>("[data-milestone]")];
+      const reached = cards.findLast((card) => card.offsetTop + DOT_OFFSET <= y + 1) ?? cards[0];
+      setActiveId(reached.dataset.milestone!);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
+  /** Brings a card's dot to the marker, which highlights it */
+  const goTo = (id: string) => {
+    const card = lineRef.current?.querySelector(`[data-milestone="${id}"]`);
+    if (!card) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollBy({
+      top: card.getBoundingClientRect().top + DOT_OFFSET - window.innerHeight * MARKER_LINE + 1,
+      behavior: reduced ? "instant" : "smooth",
+    });
+  };
 
   return (
     <section id="experience" className="py-24 relative z-10 scroll-mt-20">
@@ -64,29 +114,29 @@ export default function ExperienceSection() {
         </SectionHeader>
 
         {/* Timeline List */}
-        <div className="relative border-l-2 border-line ml-3 sm:ml-8 pl-5 sm:pl-10 space-y-10">
+        <div ref={lineRef} className="relative border-l-2 border-line ml-3 sm:ml-8 pl-5 sm:pl-10 space-y-10">
+          <div
+            ref={markerRef}
+            data-timeline-marker
+            aria-hidden="true"
+            className="absolute -left-[9px] top-0 z-10 h-4 w-4 translate-y-2 rounded-full border-2 border-gold-200 bg-gold-400 shadow-[0_0_12px_rgba(226,176,101,0.45)]"
+          />
           {MILESTONES.map((item) => {
             const isActive = activeId === item.id;
 
             return (
-              <div key={item.id} className="relative group">
-                {/* Timeline Node Glow */}
-                <div
-                  className={`absolute -left-[27px] sm:-left-[47px] top-2 w-4 h-4 rounded-full border-2 transition-all duration-300 ${
-                    isActive
-                      ? "bg-gold-400 border-gold-200 scale-110"
-                      : "bg-ink border-violet-400/50 group-hover:bg-violet-500/15"
-                  }`}
-                />
+              <div key={item.id} data-milestone={item.id} className="relative group">
+                {/* The stop on the line that the gold marker travels to */}
+                <div className="absolute -left-[29px] sm:-left-[49px] top-2 w-4 h-4 rounded-full border-2 border-violet-400/50 bg-ink transition-colors duration-300 group-hover:bg-violet-950" />
 
                 <div
                   role="button"
                   tabIndex={0}
-                  onClick={() => setActiveId(item.id)}
+                  onClick={() => goTo(item.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setActiveId(item.id);
+                      goTo(item.id);
                     }
                   }}
                   aria-label={`${item.role} at ${item.institution}`}

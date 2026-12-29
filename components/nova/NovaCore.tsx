@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import { useEffect, useRef, useState } from "react";
+import { attachSphere, SPHERE_MARGIN } from "./novaSphere";
 
 export type NovaState = "idle" | "thinking" | "responding" | "listening" | "speaking" | "error";
 
@@ -10,99 +11,33 @@ interface NovaCoreProps {
   className?: string;
 }
 
+const SIZES = { sm: "h-8 w-8", md: "h-[68px] w-[68px]", lg: "h-32 w-32" };
+const CANVAS_STYLE = { inset: `${(1 - SPHERE_MARGIN) * 50}%`, width: `${SPHERE_MARGIN * 100}%`, height: `${SPHERE_MARGIN * 100}%` };
+
+/** NOVA's sphere. The CSS version underneath shows until the live one is drawn, and stays if WebGL is unavailable. */
 export default function NovaCore({ state = "idle", size = "md", className = "" }: NovaCoreProps) {
-  const sizeMap = {
-    sm: "w-8 h-8",
-    md: "w-14 h-14",
-    lg: "w-20 h-20",
-  };
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const sphere = useRef<ReturnType<typeof attachSphere> | null>(null);
+  const [isLive, setIsLive] = useState(false);
 
-  // Seconds per turn for the outer and inner rings
-  const [outerTurn, innerTurn] = {
-    idle: [32, 24],
-    thinking: [6, 4],
-    responding: [12, 8],
-    listening: [10, 7],
-    speaking: [12, 8],
-    error: [40, 30],
-  }[state];
+  useEffect(() => {
+    if (!canvas.current) return;
+    const attached = attachSphere(canvas.current, "idle", setIsLive);
+    sphere.current = attached;
+    return () => attached.detach();
+  }, []);
 
-  const coreGlow = {
-    idle: "from-gold-300 via-violet-600 to-violet-950 shadow-[0_0_15px_rgba(139,92,246,0.4)]",
-    thinking: "from-gold-200 via-violet-500 to-violet-950 shadow-[0_0_25px_rgba(139,92,246,0.7)] animate-pulse",
-    responding: "from-gold-300 via-violet-500 to-violet-900 shadow-[0_0_22px_rgba(139,92,246,0.6)] animate-signalOrbPulse",
-    speaking: "from-violet-300 via-violet-500 to-violet-900 shadow-[0_0_24px_rgba(139,92,246,0.7)] animate-signalOrbPulse",
-    listening: "from-gold-400 via-violet-500 to-violet-950 shadow-[0_0_25px_rgba(220,183,120,0.7)] animate-pulse",
-    error: "from-rose-400 via-amber-600 to-violet-950 shadow-[0_0_20px_rgba(244,63,94,0.6)]",
-  }[state];
+  useEffect(() => sphere.current?.setState(state), [state]);
 
   return (
     <div
-      className={`relative flex items-center justify-center shrink-0 select-none ${sizeMap[size]} ${className}`}
+      className={`nova-sphere relative shrink-0 select-none ${SIZES[size]} ${className}`}
+      data-state={state}
+      data-live={isLive}
       aria-hidden="true"
     >
-      {/* 1. Volumetric Ambient Glow Behind Core */}
-      <div
-        className={`absolute inset-0 rounded-full blur-md opacity-70 transition-all duration-500 bg-gradient-to-tr ${coreGlow}`}
-      />
-
-      {/* 2. Outer Orbital Ring with Dashed Accents */}
-      <svg
-        className="absolute inset-0 w-full h-full text-muted transition-colors duration-300 animate-signalSpin"
-        style={{ animationDuration: `${outerTurn}s` }}
-        viewBox="0 0 100 100"
-      >
-        <circle
-          cx="50"
-          cy="50"
-          r="45"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeDasharray={state === "thinking" ? "4 8" : "8 5 2 5"}
-        />
-        {/* Orbital Beacons */}
-        <circle cx="50" cy="5" r="2.5" fill="#a78bfa" className="shadow-[0_0_6px_#a78bfa]" />
-        <circle cx="50" cy="95" r="2" fill="#dcb778" />
-        <circle cx="95" cy="50" r="1.5" fill="#dcb778" />
-      </svg>
-
-      {/* 3. Inner Counter-Rotating Ring */}
-      <svg
-        className="absolute inset-1 w-[calc(100%-8px)] h-[calc(100%-8px)] text-violet-300 transition-colors duration-300 animate-signalSpinReverse"
-        style={{ animationDuration: `${innerTurn}s` }}
-        viewBox="0 0 100 100"
-      >
-        <circle
-          cx="50"
-          cy="50"
-          r="38"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          strokeDasharray="14 6 4 6"
-        />
-        <circle cx="50" cy="88" r="2" fill="#a78bfa" />
-        <circle cx="12" cy="50" r="1.5" fill="#8b5cf6" />
-      </svg>
-
-      {/* 4. Scanning Arc (Active during Thinking / Responding) */}
-      {(state === "thinking" || state === "listening") && (
-        <div className="absolute inset-0 rounded-full border border-t-violet-400/50 border-r-transparent border-b-transparent border-l-transparent animate-spin duration-700 pointer-events-none" />
-      )}
-
-      {/* 5. Central Luminous Core Sphere */}
-      <div
-        className={`relative w-[48%] h-[48%] rounded-full bg-gradient-to-tr ${coreGlow} flex items-center justify-center border border-violet-400/50 transition-all duration-500`}
-      >
-        {/* Core Center White Point */}
-        <div className="w-[35%] h-[35%] rounded-full bg-white/90 shadow-[0_0_8px_#ffffff]" />
-      </div>
-
-      {/* 6. Audio Waveform Activity (Listening/Speaking State) */}
-      {(state === "speaking" || state === "listening") && (
-        <div className="absolute -inset-1 rounded-full border border-violet-400/50 animate-ping opacity-40 pointer-events-none" />
-      )}
+      <span className="nova-sphere__glass" />
+      <canvas ref={canvas} className="nova-sphere__canvas" style={CANVAS_STYLE} />
     </div>
   );
 }

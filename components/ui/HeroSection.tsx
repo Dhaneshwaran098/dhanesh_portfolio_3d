@@ -40,11 +40,12 @@ export default function HeroSection() {
           </p>
         </div>
 
-        <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+        {/* From here down, the right padding keeps text, buttons and tags clear of the NOVA launcher on narrower screens */}
+        <p className="mt-6 max-w-2xl pr-18 text-base leading-relaxed text-muted sm:pr-0 sm:text-lg">
           Computer Science and Cyber Security student focused on building modern full-stack applications, exploring 3D web experiences, and developing practical software with security in mind.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-4">
+        <div className="mt-8 flex flex-wrap items-center gap-4 pr-18 sm:pr-0">
           <a
             href="#projects"
             className="group inline-flex min-h-12 items-center gap-2.5 rounded-lg bg-gold-400 px-6 text-base font-semibold text-ink transition-colors hover:bg-gold-200"
@@ -62,7 +63,7 @@ export default function HeroSection() {
           </a>
         </div>
 
-        <ul className="mt-12 flex max-w-4xl flex-wrap gap-2 text-sm text-body" aria-label="Main technologies">
+        <ul className="mt-12 flex max-w-4xl flex-wrap gap-2 pr-18 text-sm text-body lg:pr-0" aria-label="Main technologies">
           {TECHNOLOGIES.map((tech) => (
             <li key={tech} className="rounded-md border border-line bg-white/[0.03] px-3 py-1">
               {tech}

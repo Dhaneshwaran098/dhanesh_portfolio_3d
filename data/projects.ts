@@ -1,102 +1,164 @@
 import { SITE_URL } from "@/data/site";
 import { GITHUB_URL } from "@/data/socialLinks";
 
-export type ProjectCategory = "all" | "fullstack" | "frontend" | "3d";
+export type ProjectGroup = "internship" | "applied" | "independent";
 
+export type ProjectImage = { src: string; alt: string };
+
+/** Card facts. NOVA reads these too; the longer write-ups live in caseStudies.ts. */
 export type Project = {
-  id: string;
-  category: "fullstack" | "frontend" | "3d";
-  categoryLabel: string;
+  id: "crashvision" | "permission-portal" | "rice-export" | "honeypot" | "portfolio";
+  group: ProjectGroup;
+  /** Where the work comes from, so internship work is never mistaken for a personal project */
+  origin: string;
   title: string;
   shortDescription: string;
-  detailedDescription: string;
   technologies: string[];
   features: string[];
   status: string;
   githubUrl?: string;
   liveUrl?: string;
-  image?: string;
+  /** Real screenshots, 1600x1000. The detail sits on top of the cover; without one, the cover fills the frame. */
+  cover: ProjectImage;
+  detail?: ProjectImage;
 };
+
+/**
+ * Not confirmed yet, so the site does not call these internship projects.
+ * Correct the label first if needed, then set `confirmed` to true: the card, its heading and the case study all follow.
+ */
+const INTERNSHIP_SOURCE: Record<"crashvision" | "permission-portal", { confirmed: boolean; label: string }> = {
+  crashvision: { confirmed: false, label: "AI and ML internship, 2026" },
+  "permission-portal": { confirmed: false, label: "Internship project" },
+};
+
+function sourceOf(id: keyof typeof INTERNSHIP_SOURCE, neutralLabel: string): Pick<Project, "group" | "origin"> {
+  const { confirmed, label } = INTERNSHIP_SOURCE[id];
+  return confirmed ? { group: "internship", origin: label } : { group: "applied", origin: neutralLabel };
+}
 
 export const PROJECTS_DATA: Project[] = [
   {
-    id: "PRJ_01",
-    category: "fullstack",
-    categoryLabel: "Full stack",
+    id: "crashvision",
+    ...sourceOf("crashvision", "AI and ML project, 2026"),
+    title: "CrashVision AI",
+    shortDescription:
+      "A prototype that looks for road accidents in uploaded video using a fine-tuned YOLOv8 model, and only raises an event when the detection holds.",
+    technologies: ["Python", "Flask", "YOLOv8", "OpenCV", "SQLite", "JavaScript"],
+    features: [
+      "Frame-by-frame accident detection on uploaded video files",
+      "Events confirmed only when detections hold in one place for about a second",
+      "Evidence frame saved for every confirmed event",
+      "Processing queue with progress, history and email alerts",
+      "Dashboard that lists the model's known limitations, including false alarms on normal footage",
+    ],
+    status: "Prototype",
+    cover: {
+      src: "/projects/crashvision-overview.webp",
+      alt: "CrashVision AI dashboard overview with counts for processed videos and confirmed events",
+    },
+    detail: {
+      src: "/projects/crashvision-system.webp",
+      alt: "CrashVision AI system page showing health checks, the confirmation rule and known limitations",
+    },
+  },
+  {
+    id: "permission-portal",
+    ...sourceOf("permission-portal", "College workflow project"),
     title: "Student Permission Portal",
-    shortDescription: "A web-based permission management portal developed for colleges, taking student leave and permission requests through staff approval.",
-    detailedDescription: "Replaces paper permission letters with a digital workflow. Students submit a request with their letter, an instructor reviews it, and the head of department gives final approval. Requests and their status are stored in SQLite.",
-    technologies: ["Flask", "Python", "SQLite", "HTML5", "CSS3", "JavaScript"],
+    shortDescription:
+      "Replaces paper permission letters at a college with one request that moves from student to instructor to head of department.",
+    technologies: ["Python", "Flask", "SQLite", "HTML5", "CSS3"],
     features: [
-      "Role-based permission requests with multi-tier approval tracking",
-      "Student request form with permission letter upload",
-      "Lightweight SQLite relational database persistence",
+      "Leave requests with a reason, attendance figure and uploaded permission letter",
+      "Two-stage approval: the instructor first, then the head of department",
       "Separate dashboards for students, instructors and the head of department",
-      "Responsive layout for mobile and desktop browsers",
+      "Hash-linked activity log that shows when an earlier entry has been changed",
+      "Hashed passwords and role checks on every dashboard",
     ],
-    status: "Completed",
-    githubUrl: "",
-    liveUrl: "",
-    image: "",
+    status: "Working prototype",
+    cover: {
+      src: "/projects/portal-instructor.webp",
+      alt: "Instructor dashboard with a pending leave request and approve and reject buttons",
+    },
+    detail: {
+      src: "/projects/portal-ledger.webp",
+      alt: "Activity log page reporting that the hash chain is verified",
+    },
   },
   {
-    id: "PRJ_02",
-    category: "fullstack",
-    categoryLabel: "Full stack",
-    title: "Food Ordering Website",
-    shortDescription: "A full-stack food ordering web application developed as a freelance/client project, featuring menu browsing, cart management, and order submission.",
-    detailedDescription: "Engineered as a freelance client solution for restaurant menu presentation and digital customer ordering. Features dynamic item categorization, client-side cart calculation with persistent state, and an Express.js backend for order ingestion and MySQL relational storage.",
-    technologies: ["Node.js", "Express.js", "MySQL", "HTML5", "CSS3", "JavaScript", "REST APIs"],
-    features: [
-      "Dynamic menu catalog with instant category filtering and item details",
-      "Interactive shopping cart with live subtotal calculation and state persistence",
-      "RESTful API endpoints for order placement and submission verification",
-      "Relational MySQL schema structured for menu items and order records",
-      "Mobile-friendly checkout workflow tailored for food ordering",
-    ],
-    status: "Client project",
-    githubUrl: "",
-    liveUrl: "",
-    image: "",
-  },
-  {
-    id: "PRJ_03",
-    category: "frontend",
-    categoryLabel: "Frontend",
+    id: "rice-export",
+    group: "independent",
+    origin: "Business website",
     title: "Rice Export Business Website",
-    shortDescription: "A modern, responsive multi-page web platform created for a rice export business to showcase product catalogs, company profile, and inquiry channels.",
-    detailedDescription: "A client website for a rice export business, with a multi-page layout, a product catalog fed from JSON data, and a trade inquiry form for domestic and export buyers.",
-    technologies: ["HTML5", "CSS3", "JavaScript", "JSON", "Responsive Web Design"],
+    shortDescription:
+      "A product and inquiry website for a rice export business, with an owner dashboard for managing listings and following up on buyers.",
+    technologies: ["Node.js", "Express.js", "SQLite", "EJS", "JavaScript", "CSS3"],
     features: [
-      "Product catalog rendered from structured JSON data",
-      "Company overview and product specifications",
-      "Trade inquiry form for buyers",
-      "Responsive layout for mobile and desktop",
-      "Multi-page navigation with a modern corporate design",
+      "Product catalogue stored in SQLite and rendered on the server",
+      "Bulk inquiry form that saves to the database and prepares a WhatsApp message",
+      "Owner dashboard for products, photos and inquiry follow-up",
+      "Login rate limiting, CSRF tokens and signed session cookies",
+      "Optional email notification for each new inquiry",
     ],
-    status: "Completed",
-    githubUrl: "",
-    liveUrl: "",
-    image: "",
+    status: "Live",
+    liveUrl: "https://dw-rice-exports.onrender.com",
+    cover: {
+      src: "/projects/rice-home.webp",
+      alt: "Rice export website home page with a paddy field behind the headline",
+    },
+    detail: {
+      src: "/projects/rice-products.webp",
+      alt: "Product catalogue cards listing moisture, broken percentage and price",
+    },
   },
   {
-    id: "PRJ_04",
-    category: "3d",
-    categoryLabel: "3D and interactive",
+    id: "honeypot",
+    group: "independent",
+    origin: "Coursework, team of two",
+    title: "AI-Optimized Honeypot Placement",
+    shortDescription:
+      "Models a network as a graph, predicts the routes an attacker is likely to take, and works out where a few decoy hosts would catch them.",
+    technologies: ["Python", "NetworkX", "Streamlit", "React", "pandas", "Matplotlib"],
+    features: [
+      "Five hand-written search algorithms compared on the same network",
+      "Honeypot placement solved as a constraint problem with a budget and minimum spacing",
+      "Attack simulation that walks the predicted route",
+      "Rule-based classification that explains which rules fired",
+      "Comparison against a random placement",
+    ],
+    status: "Working prototype",
+    githubUrl: `${GITHUB_URL}/AI-Optimized-Honeypot-Placement`,
+    cover: {
+      src: "/projects/honeypot-topology.webp",
+      alt: "Network graph of 14 hosts with the predicted attack route and three honeypots highlighted",
+    },
+  },
+  {
+    id: "portfolio",
+    group: "independent",
+    origin: "Personal project",
     title: "3D Holographic Developer Portfolio",
-    shortDescription: "A cinematic interactive developer portfolio featuring a custom 3D WebGL holographic projector introduction and real-time shaders.",
-    detailedDescription: "A personal portfolio built with Next.js, TypeScript, Three.js, React Three Fiber, GSAP, and custom GLSL shaders. Its choreographed 3D intro shows an optical projector and a holographic panel that turns, breaks into particles and settles into the page heading. It also includes NOVA, an AI assistant that uses Google Gemini through a server-side API route.",
+    shortDescription:
+      "This website: a real-time 3D intro that settles into the page, and an AI assistant that answers from the portfolio's own facts.",
     technologies: ["Next.js", "TypeScript", "Three.js", "React Three Fiber", "GSAP", "GLSL Shaders", "TailwindCSS"],
     features: [
-      "Custom GLSL shaders with bloom post-processing",
-      "Choreographed GSAP animation timeline with optical beam projection",
-      "Particle break-up that settles into the page heading",
+      "Holographic projector intro built with custom GLSL shaders",
+      "Panel that breaks into particles and settles into the page heading",
       "NOVA AI assistant with a server-side Gemini route and local fallback",
-      "Responsive layout with reduced-motion support",
+      "Skip, replay and reduced-motion support",
+      "Responsive layout for phones, tablets and desktops",
     ],
     status: "Live",
     githubUrl: `${GITHUB_URL}/dhanesh_portfolio_3d`,
     liveUrl: SITE_URL,
-    image: "",
+    cover: {
+      src: "/projects/portfolio-intro.webp",
+      alt: "The 3D intro: a holographic panel floating above a metal projector",
+    },
+    detail: {
+      src: "/projects/portfolio-nova.webp",
+      alt: "The NOVA assistant open beside the portfolio's first screen",
+    },
   },
 ];

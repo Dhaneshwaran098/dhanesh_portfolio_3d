@@ -10,13 +10,17 @@ function track(event: MouseEvent<HTMLElement>) {
   const y = event.clientY - box.top;
   style.setProperty("--glow-x", `${x}px`);
   style.setProperty("--glow-y", `${y}px`);
+  // Pointer position from -0.5 to 0.5, for layers that shift by their own distance
+  style.setProperty("--pointer-x", (x / box.width - 0.5).toFixed(3));
+  style.setProperty("--pointer-y", (y / box.height - 0.5).toFixed(3));
   style.setProperty("--tilt-x", `${((0.5 - y / box.height) * 2 * MAX_TILT).toFixed(2)}deg`);
   style.setProperty("--tilt-y", `${((x / box.width - 0.5) * 2 * MAX_TILT).toFixed(2)}deg`);
 }
 
 function release(event: MouseEvent<HTMLElement>) {
-  event.currentTarget.style.removeProperty("--tilt-x");
-  event.currentTarget.style.removeProperty("--tilt-y");
+  for (const name of ["--tilt-x", "--tilt-y", "--pointer-x", "--pointer-y"]) {
+    event.currentTarget.style.removeProperty(name);
+  }
 }
 
 /** Spread onto a `.glow-card`. Writes CSS variables directly, so moving the pointer never re-renders React. */

@@ -73,7 +73,7 @@ export interface NovaQueryResult {
 
 const NAVIGATION_RESULTS = {
   projects: {
-    reply: "Opening **Projects**. There are four to look through.",
+    reply: "Opening **Projects**. There are five to look through.",
     navigateTo: "projects",
     actionLabel: "Scroll to Projects",
     actionTarget: "projects"
@@ -196,10 +196,11 @@ const bullets = (items: string[]) => items.map((item) => `• ${item}`).join("\n
 const listOf = (items: string[]) => new Intl.ListFormat("en").format(items);
 const TO_PROJECTS = { actionLabel: "View Projects", actionTarget: "projects" };
 
-const [PERMISSION_PORTAL, FOOD_ORDERING, RICE_EXPORT, HOLOGRAPHIC_PORTFOLIO] = PROJECTS_DATA;
+const [CRASHVISION, PERMISSION_PORTAL, RICE_EXPORT, HONEYPOT, HOLOGRAPHIC_PORTFOLIO] = PROJECTS_DATA;
 
 function projectNamedIn(text: string): Project | undefined {
-  if (/\b(?:food|restaurant|ordering)\b/.test(text)) return FOOD_ORDERING;
+  if (/\b(?:crash ?vision|accidents?|yolo\w*)\b/.test(text)) return CRASHVISION;
+  if (/\b(?:honey ?pots?|attack paths?)\b/.test(text)) return HONEYPOT;
   if (/\b(?:rice|export)\b/.test(text)) return RICE_EXPORT;
   if (/\b(?:permission|gate ?pass(?:es)?|portal)\b/.test(text)) return PERMISSION_PORTAL;
   if (/\b(?:hologra\w*|3d|intro|portfolio)\b/.test(text) && !/\bprojects\b/.test(text)) return HOLOGRAPHIC_PORTFOLIO;
@@ -210,7 +211,8 @@ const ORDINALS: [RegExp, number][] = [
   [/\b(?:first|1st)\b|\bproject (?:1|one)\b/, 0],
   [/\b(?:second|2nd)\b|\bproject (?:2|two)\b/, 1],
   [/\b(?:third|3rd)\b|\bproject (?:3|three)\b/, 2],
-  [/\b(?:fourth|4th|last)\b|\bproject (?:4|four)\b/, 3],
+  [/\b(?:fourth|4th)\b|\bproject (?:4|four)\b/, 3],
+  [/\b(?:fifth|5th|last)\b|\bproject (?:5|five)\b/, 4],
 ];
 
 /** "the second project", "project 3", or "the second one" after projects came up */
@@ -249,7 +251,7 @@ function describeProject(project: Project, q: string): NovaQueryResult {
 
   if (ASKS_LINK.test(q)) {
     if (project === HOLOGRAPHIC_PORTFOLIO) {
-      return { reply: "You're looking at it. This site is the live version.", ...TO_PROJECTS };
+      return { reply: `You're looking at it. This site is the live version, and the source code is at ${project.githubUrl}`, ...TO_PROJECTS };
     }
     const links = [project.githubUrl, project.liveUrl].filter(Boolean);
     return {
@@ -303,7 +305,7 @@ function describeInternship(q: string): NovaQueryResult {
 function describeSecurity(q: string): NovaQueryResult {
   if (/\b(?:projects?|built|build|made)\b/.test(q)) {
     return {
-      reply: `None of the ${PROJECTS_DATA.length} projects is a dedicated security tool. The closest is the **${PERMISSION_PORTAL.title}**, which has role-based requests, multi-tier approvals and structured form validation.\n\nHis security background itself is academic, through his Cyber Security specialization.`,
+      reply: `The security project is **${HONEYPOT.title}**, built with a teammate for a course. ${HONEYPOT.shortDescription}\n\nHis security background itself is academic, through his Cyber Security specialization.`,
       ...TO_PROJECTS,
     };
   }
@@ -383,7 +385,7 @@ function answerFromKeywords(q: string, original: string): NovaQueryResult | unde
   }
   if (/\bwhy (?:should|would) (?:i|we|anyone) hire\b/.test(q)) {
     return {
-      reply: `Going by his portfolio: he has built web projects for clients, completed a full-stack internship at Altruisty Innovation, and brings a ${NOVA_PROFILE.specialization} specialization to the way he builds. The projects are the best evidence, so I'd start there.`,
+      reply: `Going by his portfolio: he has built web and AI projects, completed a full-stack internship at Altruisty Innovation, and brings a ${NOVA_PROFILE.specialization} specialization to the way he builds. The projects are the best evidence, so I'd start there.`,
       ...TO_PROJECTS,
     };
   }
@@ -495,7 +497,7 @@ export function processNovaQuery(query: string, history: NovaHistoryItem[] = [])
     .trim()
     .toLowerCase()
     .replace(/\u2019/g, "'")
-    // "not the rice one, the food one" is about the food one
+    // "not the rice one, the honeypot one" is about the honeypot one
     .replace(/\bnot (?:the |that )?\w+(?: one| project| website)?\b/g, "")
     .replace(/\s+/g, " ")
     .trim();

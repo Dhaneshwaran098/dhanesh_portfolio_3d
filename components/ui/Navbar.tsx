@@ -50,7 +50,8 @@ export default function Navbar({ onReplayIntro }: NavbarProps) {
             }
           });
         },
-        { rootMargin: "-30% 0px -50% 0px", threshold: 0.1 }
+        // A single line across the screen, so exactly one section is current, however tall it is
+        { rootMargin: "-40% 0px -60% 0px" }
       );
 
       observer.observe(el);

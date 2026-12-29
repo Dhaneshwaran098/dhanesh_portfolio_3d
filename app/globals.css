@@ -146,17 +146,8 @@ canvas {
   to { opacity: 1; }
 }
 
-@keyframes modalEnter {
-  from { opacity: 0; transform: scale(0.97) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
 .animate-fadeIn {
   animation: fadeIn 200ms ease-out forwards;
-}
-
-.animate-modalEnter {
-  animation: modalEnter 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Card that leans towards the pointer. pointerGlow writes the variables, so no React render is needed. */
@@ -184,6 +175,83 @@ canvas {
   opacity: 1;
 }
 
+/* Project previews: two real screenshots at different depths. pointerGlow writes the variables on the card. */
+.project-stage {
+  background: radial-gradient(120% 90% at 78% 0%, rgb(76 29 149 / 0.34), transparent 62%), var(--color-raised);
+  transition: border-color 400ms ease;
+}
+
+.project-shot {
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1), filter 500ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* The screenshots come from very different apps, so they rest slightly toned down and wake to full colour */
+  .project-shot {
+    filter: saturate(0.75) brightness(0.88);
+  }
+
+  .project-card:hover .project-shot,
+  .project-card:focus-within .project-shot {
+    filter: none;
+  }
+
+  .project-shot--cover {
+    transform: perspective(1400px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
+      translate3d(calc(var(--pointer-x, 0) * -10px), calc(var(--pointer-y, 0) * -10px), 0);
+  }
+
+  .project-shot--detail {
+    transform: translate3d(calc(var(--pointer-x, 0) * 22px), calc(var(--pointer-y, 0) * 22px), 0);
+  }
+
+  .project-card:hover .project-stage {
+    border-color: var(--color-line-strong);
+  }
+}
+
+/* Case study dialog. Native <dialog>: focus stays inside, Escape closes it, and it sits above everything else. */
+.case-study {
+  opacity: 0;
+  transform: translateY(24px) scale(0.985);
+  transition: opacity 240ms ease, transform 360ms cubic-bezier(0.16, 1, 0.3, 1), overlay 360ms allow-discrete,
+    display 360ms allow-discrete;
+}
+
+.case-study[open] {
+  opacity: 1;
+  transform: none;
+}
+
+.case-study::backdrop {
+  background: rgb(4 3 7 / 0.82);
+  opacity: 0;
+  transition: opacity 240ms ease, overlay 360ms allow-discrete, display 360ms allow-discrete;
+}
+
+.case-study[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .case-study[open] {
+    opacity: 0;
+    transform: translateY(24px) scale(0.985);
+  }
+
+  .case-study[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.case-study__nav {
+  scrollbar-width: none;
+}
+
+.case-study__nav::-webkit-scrollbar {
+  display: none;
+}
+
 /* NOVA assistant */
 @keyframes novaMessageIn {
   from { opacity: 0; transform: translate3d(-6px, 12px, 0) scale(0.98); }
@@ -208,6 +276,118 @@ canvas {
 @keyframes novaBar {
   0%, 100% { transform: scaleY(0.25); }
   50% { transform: scaleY(1); }
+}
+
+/* The sphere in CSS: shown until the live one is drawn, and kept where WebGL is unavailable */
+.nova-sphere__glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 34% 20% at 32% 21%, rgb(255 255 255 / 0.62), transparent 72%),
+    radial-gradient(circle at 74% 80%, rgb(232 201 143 / 0.5), transparent 34%),
+    radial-gradient(circle at 46% 54%, #b7a0ff 0, #6a35dd 27%, #2c1068 58%, #12062c 82%);
+  box-shadow: inset 0 0 0.6em rgb(196 181 253 / 0.5), 0 0 1.1em rgb(124 58 237 / 0.38);
+  transition: opacity 500ms ease, filter 500ms ease;
+  animation: novaBreathe 5s ease-in-out infinite;
+}
+
+.nova-sphere[data-state="listening"] .nova-sphere__glass { animation-duration: 1.9s; }
+.nova-sphere[data-state="thinking"] .nova-sphere__glass { animation: novaBreathe 1.3s ease-in-out infinite, novaTurn 2.4s linear infinite; }
+.nova-sphere[data-state="speaking"] .nova-sphere__glass { animation-duration: 1.1s; }
+.nova-sphere[data-state="responding"] .nova-sphere__glass { filter: brightness(1.2); }
+.nova-sphere[data-state="error"] .nova-sphere__glass { filter: saturate(0.35) brightness(0.75); }
+
+.nova-sphere__canvas {
+  position: absolute;
+  max-width: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 500ms ease;
+}
+
+.nova-sphere[data-live="true"] .nova-sphere__canvas { opacity: 1; }
+.nova-sphere[data-live="true"] .nova-sphere__glass { opacity: 0; animation: none; }
+
+@keyframes novaBreathe {
+  0%, 100% { scale: 0.97; }
+  50% { scale: 1.02; }
+}
+
+@keyframes novaTurn {
+  to { rotate: 360deg; }
+}
+
+@keyframes novaFloat {
+  0%, 100% { transform: translateY(1.5px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes novaArrive {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+/* The panel grows out of the launcher's corner and shrinks back into it */
+@keyframes novaPanelIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.9); }
+}
+
+@keyframes novaPanelOut {
+  to { opacity: 0; transform: translateY(14px) scale(0.9); }
+}
+
+.nova-launcher { animation: novaArrive 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.nova-float { animation: novaFloat 7s ease-in-out infinite; }
+
+.nova-panel {
+  transform-origin: calc(100% - 34px) calc(100% - 34px);
+  animation: novaPanelIn 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nova-panel[data-closing="true"] { animation: novaPanelOut 220ms ease-in forwards; }
+
+.nova-title {
+  transition: padding-left 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nova-panel[data-stage="false"] .nova-title { padding-left: 52px; }
+
+/* Narrow phones: the state label moves under the name, in place of the tagline, so it stays clear of the sound button */
+@media (max-width: 389px) {
+  .nova-panel header { padding-inline: 12px; }
+  .nova-panel header > :last-child { gap: 4px; }
+  .nova-title > :first-child { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .nova-title > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+.nova-stage {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  height: 0;
+  pointer-events: none;
+  transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nova-panel[data-stage="true"] .nova-stage { height: 164px; }
+
+/* 128px wide: centred on the stage, or a third of that size in the header */
+.nova-stage__sphere {
+  position: absolute;
+  top: 18px;
+  left: calc(50% - 64px);
+  transition: left 420ms cubic-bezier(0.16, 1, 0.3, 1), transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nova-panel[data-stage="false"] .nova-stage__sphere {
+  left: -28px;
+  transform: translateY(-116px) scale(0.3125);
+}
+
+/* Short screens keep the room for the conversation */
+@media (max-height: 560px) {
+  .nova-panel[data-stage="true"] .nova-stage { height: 104px; }
+  .nova-panel[data-stage="true"] .nova-stage__sphere { transform: translateY(-14px) scale(0.68); }
 }
 
 .nova-message-in {
@@ -260,37 +440,11 @@ canvas {
   display: none;
 }
 
-@keyframes signalSpinClockwise {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes signalSpinCounter {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(-360deg); }
-}
-
-@keyframes signalOrbPulse {
-  0%, 100% { transform: scale(1); opacity: 0.7; filter: drop-shadow(0 0 4px rgba(167, 139, 250, 0.6)); }
-  50% { transform: scale(1.15); opacity: 1; filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.9)); }
-}
-
-.animate-signalSpin {
-  animation: signalSpinClockwise 36s linear infinite;
-}
-
-.animate-signalSpinReverse {
-  animation: signalSpinCounter 24s linear infinite;
-}
-
-.animate-signalOrbPulse {
-  animation: signalOrbPulse 3s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;

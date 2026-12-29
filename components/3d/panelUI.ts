@@ -38,7 +38,7 @@ const LIST = { y: 302, h: 200 };
 export const GLOBE_GRID = { x: RIGHT_X + RIGHT_W / 2 - 6, y: MINI.y + 136 };
 /** The centre column: name, role, buttons and stats all share these two edges. */
 const CENTER_W = STAT_W * 3 + STAT_GAP * 2;
-const PROJECTS = ["Student Permission Portal", "Food Ordering Website", "Rice Export Website"];
+const PROJECTS = ["CrashVision AI", "Student Permission Portal", "Rice Export Website"];
 
 const BTN_Y = 320;
 const BTN_H = 40;
