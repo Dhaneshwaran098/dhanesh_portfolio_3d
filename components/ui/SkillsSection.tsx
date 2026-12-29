@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import SectionHeader from "@/components/ui/SectionHeader";
+import TechIcon, { type TechName } from "@/components/ui/TechIcon";
 
 export type SkillStatus = "Core" | "Working with" | "Exploring";
 
 export type SkillItem = {
-  name: string;
+  name: TechName;
   tag: string;
   status: SkillStatus;
 };
@@ -225,11 +226,15 @@ export default function SkillsSection() {
                   {domain.skills.map((skill) => (
                     <div
                       key={skill.name}
-                      className="p-2.5 rounded-lg bg-white/[0.03] border border-line hover:border-violet-400/50 transition-colors flex items-center justify-between gap-3"
+                      className="group/skill p-2.5 rounded-lg bg-white/[0.03] border border-line hover:border-violet-400/50 transition-colors flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <div className="text-base font-medium text-white">
-                          {skill.name}
+                        <div className="flex items-center gap-2 text-base font-medium text-white transition-colors group-hover/skill:text-gold-200">
+                          <TechIcon
+                            name={skill.name}
+                            className="h-5 w-5 shrink-0 transition-[filter] duration-300 group-hover/skill:drop-shadow-[0_0_6px_rgba(167,139,250,0.75)]"
+                          />
+                          <span className="min-w-0">{skill.name}</span>
                         </div>
                         <div className="text-sm text-muted">
                           {skill.tag}

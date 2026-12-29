@@ -241,6 +241,7 @@ export const CASE_STUDIES: Record<Project["id"], CaseStudy> = {
       "The random baseline also touched every route on that small network, so the sample does not prove an advantage there. The solver's decoys did make up more of each route: 30.5% of its hosts against 21.9%.",
       "It is a simulation on sample data and has not been tested on a real network.",
     ],
+    linkNote: "The live site may take up to a minute to wake.",
     shots: [
       {
         src: "/projects/honeypot-topology.webp",

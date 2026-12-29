@@ -129,6 +129,7 @@ export const PROJECTS_DATA: Project[] = [
     ],
     status: "Working prototype",
     githubUrl: `${GITHUB_URL}/AI-Optimized-Honeypot-Placement`,
+    liveUrl: "https://ai-optimized-honeypot-placement.onrender.com",
     cover: {
       src: "/projects/honeypot-topology.webp",
       alt: "Network graph of 14 hosts with the predicted attack route and three honeypots highlighted",
