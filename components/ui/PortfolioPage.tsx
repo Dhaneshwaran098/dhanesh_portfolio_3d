@@ -44,7 +44,7 @@ export default function PortfolioPage({ onReplayIntro, smoothScroll }: Portfolio
       <Navbar onReplayIntro={onReplayIntro} />
 
       <main>
-        <HeroSection />
+        <HeroSection live={smoothScroll} />
         <AboutSection />
         <SkillsSection />
         <ProjectsSection />

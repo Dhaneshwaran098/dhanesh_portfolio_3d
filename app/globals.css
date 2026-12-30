@@ -440,6 +440,123 @@ canvas {
   display: none;
 }
 
+/* Hero: introduction and tags on the left, portrait on the right. On phones the portrait sits between them. */
+.hero-grid { display: grid; gap: 48px; }
+/* The name is sized from this column. It is 8.56 times as wide as its font size, so 11.5% always fits on one line. */
+.hero-grid__intro { container-type: inline-size; min-width: 0; }
+
+@media (min-width: 768px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(24px, 4vw, 64px);
+  }
+  .hero-grid > .hero-portrait { grid-area: 1 / 2 / span 2 / 3; }
+}
+
+/*
+ * The intro's particles settle on the name in silver, so it starts out silver and the champagne sweeps in from the
+ * left. The letters themselves are never hidden.
+ */
+.hero-name {
+  font-size: min(11.5cqi, 6rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  color: transparent;
+  background:
+    linear-gradient(90deg, transparent, #f1ecfb 14%) right / 100% 100% no-repeat,
+    linear-gradient(90deg, #fff 8%, #efe6ff 34%, #ecd0a0 70%, #e2b065);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.hero-name[data-live="true"] { animation: heroNameReveal 1300ms cubic-bezier(0.45, 0, 0.2, 1) 150ms both; }
+
+@keyframes heroNameReveal {
+  from { background-size: 116% 100%, 100% 100%; }
+  to { background-size: 0% 100%, 100% 100%; }
+}
+
+.hero-portrait {
+  position: relative;
+  isolation: isolate;
+  align-self: center;
+  aspect-ratio: 1;
+  /* On phones it stays left of the NOVA launcher, like the text above it */
+  width: min(100% - 72px, 300px);
+}
+@media (min-width: 768px) {
+  .hero-portrait { width: min(100%, 480px); justify-self: center; }
+}
+.hero-portrait > * { position: absolute; inset: 0; opacity: 0; }
+.hero-portrait > svg { width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+.hero-portrait__glow {
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(139 92 246 / 0.42), rgb(139 92 246 / 0.12) 62%, transparent);
+}
+.hero-portrait > .hero-portrait__disc {
+  inset: 8%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 34%, #6d3fd0, #351a73 42%, #120a24 82%);
+}
+.hero-portrait__photo { position: absolute; inset: 0; }
+/* Settles the suit into the frame, and gives the glass its edge light */
+.hero-portrait__shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(transparent 62%, rgb(13 8 23 / 0.72));
+  box-shadow: inset 0 0 34px rgb(13 8 23 / 0.75), inset 0 1px 14px rgb(196 181 253 / 0.35);
+}
+.hero-portrait__scan {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    linear-gradient(transparent 46%, rgb(196 181 253 / 0.5) 49.5%, #f3ddb3 50%, transparent 51%),
+    repeating-linear-gradient(rgb(196 181 253 / 0.16) 0 1px, transparent 1px 5px);
+}
+.hero-portrait__ring circle { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-130deg); transform-origin: center; }
+
+.hero-portrait[data-live="true"] .hero-portrait__glow { animation: portraitFade 1600ms ease-out 200ms both, portraitPulse 7s ease-in-out 2600ms infinite; }
+.hero-portrait[data-live="true"] .hero-portrait__ring { animation: portraitFade 500ms ease-out both; }
+.hero-portrait[data-live="true"] .hero-portrait__ring circle { animation: portraitDraw 1700ms cubic-bezier(0.5, 0, 0.2, 1) both; }
+.hero-portrait[data-live="true"] .hero-portrait__disc { animation: portraitFade 900ms ease-out 700ms both; }
+.hero-portrait[data-live="true"] .hero-portrait__photo { animation: portraitForm 1300ms cubic-bezier(0.35, 0, 0.2, 1) 900ms both; }
+.hero-portrait[data-live="true"] .hero-portrait__scan { animation: portraitScan 1300ms cubic-bezier(0.35, 0, 0.2, 1) 900ms both; }
+.hero-portrait[data-live="true"] .hero-portrait__ticks { animation: portraitFade 900ms ease-out 1500ms both, portraitTurn 90s linear infinite; }
+.hero-portrait[data-live="true"] .hero-portrait__specks { animation: portraitFade 1400ms ease-out 1700ms both, portraitTurn 70s linear infinite; }
+.hero-portrait[data-live="true"] .hero-portrait__specks + .hero-portrait__specks { animation-direction: normal, reverse; animation-duration: 1400ms, 100s; }
+.hero-portrait[data-live="true"] .hero-portrait__orbit { animation: portraitFade 900ms ease-out 2000ms both, portraitTurn 16s linear infinite; }
+.hero-portrait[data-paused="true"] * { animation-play-state: paused !important; }
+
+@keyframes portraitFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes portraitPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.68; } }
+@keyframes portraitTurn { to { transform: rotate(360deg); } }
+/* An arc first, held for a moment, then the whole ring */
+@keyframes portraitDraw { from { stroke-dashoffset: 1; } 30%, 42% { stroke-dashoffset: 0.72; } to { stroke-dashoffset: 0; } }
+@keyframes portraitForm {
+  from { opacity: 0; clip-path: inset(100% 0 0 0); }
+  30% { opacity: 0.55; }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes portraitScan {
+  from { opacity: 0; transform: translateY(50%); }
+  15%, 75% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-50%); }
+}
+
+/* Reduced motion: the finished picture, standing still */
+@media (prefers-reduced-motion: reduce) {
+  .hero-name { background-size: 0% 100%, 100% 100%; }
+  .hero-portrait > * { opacity: 1; }
+  .hero-portrait__ring circle { stroke-dashoffset: 0; }
+  .hero-name, .hero-portrait, .hero-portrait * { animation: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
